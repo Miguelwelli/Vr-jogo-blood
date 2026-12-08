@@ -11,6 +11,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     private var frameCount: UInt64 = 0
     private var lastPTS: CMTime?
     private var lastThumbnailTime: TimeInterval = 0
+    private var lastStatusWriteTime: TimeInterval = 0
     private var lastWidth = 0
     private var lastHeight = 0
     private var lastIntervalMS = 0.0
@@ -20,6 +21,7 @@ final class SampleHandler: RPBroadcastSampleHandler {
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         frameCount = 0
         lastPTS = nil
+        lastStatusWriteTime = 0
         paused = false
         publish(isBroadcasting: true)
     }
@@ -61,7 +63,10 @@ final class SampleHandler: RPBroadcastSampleHandler {
             writeThumbnail(pixelBuffer)
         }
         lastProcessingMS = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000
-        publish(isBroadcasting: true)
+        if now - lastStatusWriteTime >= 0.5 {
+            lastStatusWriteTime = now
+            publish(isBroadcasting: true)
+        }
     }
 
     private func writeThumbnail(_ pixelBuffer: CVPixelBuffer) {

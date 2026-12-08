@@ -29,7 +29,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexusvrscreen.app
         INFOPLIST_KEY_CFBundleDisplayName: NEXUS VR SCREEN
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.entertainment
-        INFOPLIST_KEY_UIRequiredDeviceCapabilities: arm64
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: NexusVRScreen/NexusVRScreen.entitlements
         SWIFT_EMIT_LOC_STRINGS: YES
