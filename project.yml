@@ -20,6 +20,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     sources:
       - path: NexusVRScreen
+        excludes:
+          - "**/*.entitlements"
       - path: VRRenderer
       - path: Core
       - path: Resources
@@ -40,6 +42,9 @@ targets:
     platform: iOS
     sources:
       - path: BroadcastExtension
+        excludes:
+          - Info.plist
+          - "**/*.entitlements"
       - path: Core/SharedBroadcastState.swift
     info:
       path: BroadcastExtension/Info.plist
