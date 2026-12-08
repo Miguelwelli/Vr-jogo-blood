@@ -4,6 +4,10 @@
 <key>NSExtension</key><dict>
   <key>NSExtensionPointIdentifier</key><string>com.apple.broadcast-services-upload</string>
   <key>NSExtensionPrincipalClass</key><string>$(PRODUCT_MODULE_NAME).SampleHandler</string>
+  <!-- ReplayKit discovers the sample-buffer mode in Attributes; the direct copy also satisfies current ASC validation. -->
+  <key>NSExtensionAttributes</key><dict>
+    <key>RPBroadcastProcessMode</key><string>RPBroadcastProcessModeSampleBuffer</string>
+  </dict>
   <key>RPBroadcastProcessMode</key><string>RPBroadcastProcessModeSampleBuffer</string>
 </dict>
 </dict></plist>
