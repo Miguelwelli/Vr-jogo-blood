@@ -1,16 +1,16 @@
 {
   "version": 2,
-  "rewrites": [
-    { "source": "/", "destination": "/api/index.js" },
-    { "source": "/styles.css", "destination": "/api/index.js" },
-    { "source": "/app.js", "destination": "/api/index.js" },
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/mcp", "destination": "/api/index.js" },
-    { "source": "/openapi.json", "destination": "/api/index.js" }
-  ],
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "{public/**,extension/**,src/**,server.js}"
+  "builds": [
+    {
+      "src": "api/index.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": "{public/**,extension/**,src/**,server.js}",
+        "maxLambdaSize": "20mb"
+      }
     }
-  }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "/api/index.js" }
+  ]
 }
