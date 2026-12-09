@@ -1,0 +1,6 @@
+# Godot editor/import cache
+.godot/
+
+# Local tooling and test output (never included in the project ZIP)
+.cache/
+__pycache__/

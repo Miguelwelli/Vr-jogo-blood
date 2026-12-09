@@ -1,0 +1,37 @@
+name: Godot menu and touch tests
+
+on:
+  push:
+    paths:
+      - 'GuilaTag/**'
+      - 'tools/test_godot.py'
+      - '.github/workflows/godot-tests.yml'
+  pull_request:
+    paths:
+      - 'GuilaTag/**'
+      - 'tools/test_godot.py'
+      - '.github/workflows/godot-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  menu-input:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Download Godot 4.2.2 (minimum supported version)
+        env:
+          GODOT_VERSION: 4.2.2-stable
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --fail --location --retry 2 \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          chmod +x "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+      - name: Import and test real touch/mouse events
+        run: python3 tools/test_godot.py

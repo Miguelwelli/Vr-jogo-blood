@@ -118,6 +118,7 @@ func _build_menu() -> void:
 	vbox.add_child(help)
 
 	var btn := Button.new()
+	btn.name = "PlayButton"
 	btn.text = "JOGAR"
 	btn.add_theme_font_size_override("font_size", 32)
 	btn.custom_minimum_size = Vector2(260, 64)
@@ -151,6 +152,7 @@ func _build_end() -> void:
 	vbox.add_child(_end_sub)
 
 	var btn := Button.new()
+	btn.name = "RestartButton"
 	btn.text = "JOGAR NOVAMENTE"
 	btn.add_theme_font_size_override("font_size", 28)
 	btn.custom_minimum_size = Vector2(320, 60)

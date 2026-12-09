@@ -300,7 +300,7 @@ func _spawn_gorillas() -> void:
 	player = Player.new()
 	player.gorilla_color = Color(0.2, 0.2, 0.24)
 	player.display_name = "Você"
-	player.global_position = SPAWN_POINTS[0]
+	player.position = SPAWN_POINTS[0]
 	add_child(player)
 	gorillas.append(player)
 	scores[player] = 0
@@ -309,7 +309,7 @@ func _spawn_gorillas() -> void:
 		ai.game = self
 		ai.gorilla_color = AI_COLORS[i % AI_COLORS.size()]
 		ai.display_name = AI_NAMES[i % AI_NAMES.size()]
-		ai.global_position = SPAWN_POINTS[(i + 1) % SPAWN_POINTS.size()]
+		ai.position = SPAWN_POINTS[(i + 1) % SPAWN_POINTS.size()]
 		add_child(ai)
 		gorillas.append(ai)
 		scores[ai] = 0
@@ -586,7 +586,7 @@ func _spawn_tag_particles(pos: Vector3) -> void:
 	mat.emission = Color(1.0, 0.4, 0.05)
 	mat.emission_energy_multiplier = 2.0
 	mesh.material = mat
-	p.draw_pass_1 = mesh
+	p.mesh = mesh
 	add_child(p)
 	p.global_position = pos + Vector3(0, 1.3, 0)
 	p.emitting = true

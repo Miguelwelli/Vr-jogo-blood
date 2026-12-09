@@ -26,8 +26,10 @@ window/handheld/orientation=0
 
 [input_devices]
 
+; Native touch events drive the joystick; Button nodes need mouse emulation too.
+; Keep both directions enabled so menus work on phones AND with a desktop mouse.
 pointing/emulate_touch_from_mouse=true
-pointing/emulate_mouse_from_touch=false
+pointing/emulate_mouse_from_touch=true
 
 [layer_names]
 
