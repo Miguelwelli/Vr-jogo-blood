@@ -41,15 +41,32 @@ function collectFilesRecursive(dir, baseDir = dir, out = []) {
   return out;
 }
 
+const { generateIconPng } = require('./icon-generator');
+
 function createZipBufferFromDirectory(sourceDir) {
   const files = collectFilesRecursive(sourceDir);
+  const existingRelPaths = new Set(files.map((f) => f.relPath));
+  const virtualFiles = [];
+
+  for (const size of [16, 48, 128]) {
+    const iconRel = `icons/icon${size}.png`;
+    if (!existingRelPaths.has(iconRel)) {
+      virtualFiles.push({ relPath: iconRel, buffer: generateIconPng(size) });
+    }
+  }
+
+  const allEntries = [
+    ...files.map((f) => ({ relPath: f.relPath, buffer: fs.readFileSync(f.fullPath) })),
+    ...virtualFiles
+  ];
+
   const localFileParts = [];
   const centralDirectoryParts = [];
   let offset = 0;
 
-  for (const file of files) {
-    const data = fs.readFileSync(file.fullPath);
-    const nameBuf = Buffer.from(file.relPath, 'utf8');
+  for (const entry of allEntries) {
+    const data = entry.buffer;
+    const nameBuf = Buffer.from(entry.relPath, 'utf8');
     const crc = crc32(data);
 
     // Local File Header (30 bytes + filename)
@@ -97,8 +114,8 @@ function createZipBufferFromDirectory(sourceDir) {
   eocd.writeUInt32LE(0x06054b50, 0);            // EOCD signature
   eocd.writeUInt16LE(0, 4);                     // Disk number
   eocd.writeUInt16LE(0, 6);                     // Start disk
-  eocd.writeUInt16LE(files.length, 8);          // Entries on disk
-  eocd.writeUInt16LE(files.length, 10);         // Total entries
+  eocd.writeUInt16LE(allEntries.length, 8);     // Entries on disk
+  eocd.writeUInt16LE(allEntries.length, 10);    // Total entries
   eocd.writeUInt32LE(centralDirBuf.length, 12); // Size of central dir
   eocd.writeUInt32LE(offset, 16);               // Offset of central dir
   eocd.writeUInt16LE(0, 20);                    // Comment length
