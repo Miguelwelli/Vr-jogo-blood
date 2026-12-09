@@ -1,63 +1,72 @@
-# GameForge Cortex — Plugin para Claude
+# GameForge Cortex — Plugin para Claude (v2.0)
 
-Plugin oficial (Skills + Comandos + MCP remoto) que faz o Claude trabalhar como **Diretor de Game Design + Arquiteto Principal de Engine** em vez de gerar protótipos rasos, mudos e espaguetizados.
+Estúdio sênior de jogos dentro do Claude: **roteador por engine + 4 skills especialistas + 3 scripts executáveis + 5 comandos + MCP remoto**.
 
-## O que vem dentro
+## Por que v2
+
+A v1 era uma skill monolítica. A v2 adota o que as coleções de skills mais bem avaliadas do ecossistema fazem: **roteamento** (carregar só o necessário), **skills focadas com cláusula de exclusão**, **scripts que provam o diagnóstico** e **evals de trigger** para garantir que a skill certa dispare.
+
+## Estrutura
 
 ```
-.claude-plugin/plugin.json      # manifesto do plugin
-skills/gameforge-cortex/
-  SKILL.md                      # protocolo de estúdio sênior (o cérebro)
-  references/engines.md         # regras por engine (WebXR, 2D, Unity, Godot 4, UE5, Roblox)
-  references/genres.md          # 5 playbooks de gênero + juice obrigatório
-  references/tuning-tables.md   # números reais de física, câmera e input
-  references/audit-checklist.md # auditoria de código gerado por IA
-commands/plan.md                # /plan  → GDD técnico sem código
-commands/build.md               # /build → Vertical Slice completo e jogável
-commands/audit.md               # /audit → nota + falhas + prompt de reparo
-commands/juice.md               # /juice → passe de Game Feel com patches
-.mcp.json                       # MCP remoto (ferramentas ao vivo do Cortex)
+.claude-plugin/plugin.json     manifesto (5 skills, 5 comandos, MCP)
+.mcp.json                      MCP remoto: https://gameforge-cortex.vercel.app/mcp
+skills/
+  gameforge-cortex/            ROTEADOR: fingerprint de engine + despacho
+    references/engine-rules.md     armadilhas por engine (sintoma → causa → correção)
+    references/engine-detection.md ordem de confiança, versão travada, desambiguação
+    references/genres.md           6 playbooks de gênero
+    scripts/engine-detect.js       detecta engine/versão de um projeto
+    assets/session-brief.md        template de memória de sessão
+  game-design-plan/            GDD técnico + números justificados
+    references/tuning-tables.md    calibração por engine/gênero
+    scripts/tuning-audit.js        valida coerência da física (v²/2g, janelas, TTK)
+    assets/gdd-template.md
+  game-feel-juice/             juice com tiers, hitstop e acessibilidade
+    references/juice-recipes.md    receitas três.js/Godot/WebAudio
+    references/accessibility.md    toggles obrigatórios
+  game-code-audit/             auditoria de código de IA
+    references/detectors.md        12 detectores + falsos positivos
+    scripts/audit.js               nota S/A/B/C/D sobre arquivos/pastas
+    assets/report-template.md
+  game-architecture/           anti-espaguete, dono de estado, pooling, memória
+    references/module-contracts.md
+commands/                      /plan /build /audit /juice /memory
+evals/triggers.json            13 casos de trigger (should / near-miss / none)
 ```
 
 ## Instalação
 
-### claude.ai (web/app)
-1. **Plugins → Adicionar → Enviar um plugin**
-2. Arraste o arquivo `gameforge-cortex-claude-plugin.zip`
-3. Pronto — a Skill ativa automaticamente em qualquer pedido de jogo.
+1. **claude.ai:** Plugins → Adicionar → **Enviar um plugin** → arraste `gameforge-cortex-claude-plugin.zip`.
+2. **Claude Code:** `claude plugin install <caminho>/gameforge-cortex-claude-plugin.zip`.
 
-### Claude Code
-```bash
-claude plugin install /caminho/para/gameforge-cortex-claude-plugin.zip
-```
-Ou copie a pasta deste plugin para `~/.claude/plugins/gameforge-cortex/`.
-
-## Comandos disponíveis
+## Comandos
 
 | Comando | Para quê |
 | --- | --- |
-| `/gameforge-cortex:plan <ideia>` | GDD técnico sênior (pilares, números, arquitetura, slices) sem código |
-| `/gameforge-cortex:build <pedido>` | Vertical Slice completo, com física calibrada e juice |
-| `/gameforge-cortex:audit <código>` | Nota 0–100, falhas e prompt de reparo cirúrgico |
-| `/gameforge-cortex:juice <alvo>` | Orçamento e patches de Game Feel (hitstop, shake, partículas, áudio) |
+| `/gameforge-cortex:plan <ideia>` | GDD técnico com números validados, sem código |
+| `/gameforge-cortex:build <pedido>` | Vertical Slice completo com arquitetura + juice |
+| `/gameforge-cortex:audit <alvo>` | Nota, falhas, correção cirúrgica e prompt de reparo |
+| `/gameforge-cortex:juice <alvo>` | Tiers de feedback, patches e acessibilidade |
+| `/gameforge-cortex:memory <módulo>` | Trava módulos/decisões na memória do projeto |
 
-## MCP remoto (opcional, mas recomendado)
+## Scripts (rodam sem dependências)
 
-O `.mcp.json` aponta para o servidor do Cortex:
-
+```bash
+node skills/gameforge-cortex/scripts/engine-detect.js <projeto>   # engine + versão + confiança
+node skills/game-design-plan/scripts/tuning-audit.js params.json  # coerência da física
+node skills/game-code-audit/scripts/audit.js <arquivo|pasta>      # nota + falhas
 ```
-https://gameforge-cortex.vercel.app/mcp
-```
 
-Ferramentas expostas: `architect_game_blueprint`, `compile_studio_prompt`, `audit_game_code`, `manage_project_memory`.
+## Qualidade
 
-Se preferir adicionar como **conector personalizado** no claude.ai, use essa mesma URL.
+- `scripts/validate-plugin.js`: frontmatter, tamanho, links, comandos, ZIP.
+- `scripts/eval-triggers.js`: 13 casos medindo se a descrição certa dispara (100 % atual).
 
-> A memória de projetos em produção na Vercel é efêmera (`/tmp`); para persistência durável rode o backend localmente com `npm start` (porta 3000) e aponte o `.mcp.json` para `http://localhost:3000/mcp`.
+## MCP remoto
 
-## Funciona também com ChatGPT e Gemini
+`https://gameforge-cortex.vercel.app/mcp` — ferramentas `architect_game_blueprint`, `compile_studio_prompt`, `audit_game_code`, `manage_project_memory`.
 
-O mesmo servidor publica um `openapi.json` (ChatGPT Actions) e uma extensão de navegador para Chrome/Edge:
-**https://gameforge-cortex.vercel.app**
+> Memória em produção na Vercel é efêmera (`/tmp`). Para persistência, rode o backend local (`npm start`) e aponte o `.mcp.json` para `http://localhost:3000/mcp`.
 
-Licença MIT.
+MIT.

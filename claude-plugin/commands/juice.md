@@ -1,21 +1,15 @@
 ---
-description: Passa o jogo pelo orçamento de Game Feel (juice) e devolve os patches de impacto audiovisual
+description: Passa o jogo pelo orçamento de Game Feel (tiers, hitstop, shake, partículas, áudio) com patches e acessibilidade
 argument-hint: <arquivo/trecho ou "no jogo atual">
 ---
 
-Use a skill **gameforge-cortex** (seção 3 e `references/genres.md`) para elevar o game feel de:
-
-$ARGUMENTS
+Use a skill **game-feel-juice**. Alvo: $ARGUMENTS
 
 Entregue:
 
-1. **Diagnóstico de sensação:** onde o jogo está "seco" hoje (impacto, movimento, câmera, áudio, UI) — seja específico, não genérico.
-2. **Orçamento de juice priorizado** (P0/P1/P2) com custo de implementação estimado em linhas/arquivos.
-3. **Patches de código completos** para os itens P0, incluindo:
-   - hitstop com `timeScale` e recuperação suave;
-   - trauma screen shake (Perlin/seno amortecido, nunca aleatório brusco);
-   - partículas direcionais alinhadas ao vetor do impacto;
-   - áudio procedural com variação de pitch (0.90–1.12) em camadas;
-   - squash & stretch / recuo de arma / FOV kick quando aplicável.
-4. **Tabela de antes/depois** dos parâmetros ajustados (ex.: hitstop 0 → 45 ms, shake 0 → trauma 0.35 decaindo 2.4/s).
-5. **Teste de 30 segundos:** o que o jogador deve sentir ao executar a ação básica — e o que ainda falta.
+1. **Diagnóstico de sensação** — onde está "seco" hoje (impacto, movimento, câmera, áudio, UI), por evento (`hit`, `landed`, `picked_up`).
+2. **Tiers aplicados** (pequeno/médio/grande) com valores de trauma, hitstop e partículas por evento.
+3. **Patches completos** para os itens P0: hitstop com `timeScale` + relógio real, trauma shake (`trauma²`, decaimento real), partículas direcionais, áudio com pitch 0.90–1.12, squash & stretch/recuo quando couber.
+4. **Tabela antes/depois** dos parâmetros (ex.: hitstop 0 → 45 ms; trauma 0 → 0.35 a 2.4/s).
+5. **Acessibilidade**: toggles de shake/flash/motion e o que continua legível com tudo reduzido.
+6. **Teste de 30 s**: o que o jogador deve sentir e o que ainda falta.

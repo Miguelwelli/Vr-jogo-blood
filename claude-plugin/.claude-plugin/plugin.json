@@ -1,7 +1,7 @@
 {
   "name": "gameforge-cortex",
-  "version": "1.0.0",
-  "description": "Transforma o Claude em um Estúdio Sênior de Jogos: protocolo de decisão de Game Design, arquitetura anti-espaguete por engine (Web 3D/VR, 2D, Unity, Godot 4, Unreal 5, Roblox), calibração de física/game feel (juice), auditoria de código gerado por IA e memória anti-amnésia por Vertical Slices.",
+  "version": "2.0.0",
+  "description": "Estúdio sênior de jogos dentro do Claude: roteador por engine + skills de Game Design, Game Feel (juice), Auditoria de código de IA e Arquitetura anti-espaguete, com scripts executáveis (detector de engine, auditor, validador de física), memória de projeto e MCP remoto. Senior game studio for any engine (Three.js/WebXR, Canvas/Phaser, Unity, Godot 4, Unreal 5, Roblox).",
   "author": {
     "name": "Miguel Marques",
     "url": "https://github.com/Miguelwelli"
@@ -21,9 +21,16 @@
     "unreal",
     "roblox",
     "architecture",
-    "vertical-slice"
+    "vertical-slice",
+    "code-audit"
   ],
-  "skills": "./skills",
+  "skills": [
+    "./skills/gameforge-cortex",
+    "./skills/game-design-plan",
+    "./skills/game-feel-juice",
+    "./skills/game-code-audit",
+    "./skills/game-architecture"
+  ],
   "commands": "./commands",
   "mcpServers": "./.mcp.json"
 }

@@ -1,20 +1,21 @@
 ---
-description: Gera o GDD técnico de estúdio sênior (pilares, números, arquitetura, slices) SEM escrever código ainda
+description: Gera o GDD técnico de estúdio sênior (pilares, números validados, arquitetura, slices) sem escrever código
 argument-hint: <ideia do jogo em linguagem natural>
 ---
 
-Use a skill **gameforge-cortex** em modo `plan_only` para o pedido abaixo.
+Use a skill **game-design-plan** (e `gameforge-cortex` para detectar a engine) para o pedido abaixo.
 
 Pedido: $ARGUMENTS
 
-Entregue, nesta ordem e sem escrever código de jogo ainda:
+Entregue, sem código de jogo:
 
-1. **Diagnóstico:** engine recomendada (justifique em 1 linha), gênero/playbook, câmera, plataforma e o risco técnico número 1.
-2. **3 escolhas criativas fortes** que elevam o jogo de "comum" para "inesquecível" (nada de "adicione partículas").
-3. **GDD enxuto de engenharia:** core loop de 5s / 30s / 3min; tabela de parâmetros físicos com números reais e justificados (use `references/tuning-tables.md`).
-4. **Mapa modular de arquivos** com dono de cada estado e os eventos que ligam os módulos.
-5. **3 arquétipos de desafio/inimigo** que forçam decisões diferentes.
-6. **Escopo dos 3 Vertical Slices** (Brinquedo → Oposição → Loop completo) com critério de "pronto".
-7. **Riscos e cortes:** o que fica fora do Slice 1 e por quê.
+1. **Frase de jogo** em uma linha (`você é … que … para …`).
+2. **3 pilares testáveis** — cada um com a regra observável, não adjetivo.
+3. **Core loop 5 s / 30 s / 3 min** + o teste "Toy First" da sala vazia.
+4. **Tabela de parâmetros** com unidade e justificativa por linha; rode
+   `node skills/game-design-plan/scripts/tuning-audit.js params.json` e mostre o resultado (0 erros).
+5. **3 arquétipos de oposição** que exigem decisões diferentes (com telegraph em ms).
+6. **3 Vertical Slices** com critério de "pronto" observável.
+7. **Cortes explícitos**: o que fica fora e por quê.
 
 Finalize com "🧭 PRÓXIMO PASSO DO ESTÚDIO" e aguarde aprovação antes de codificar.

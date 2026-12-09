@@ -220,6 +220,7 @@ async function requestHandler(req, res) {
         version: report.manifest ? report.manifest.version : null,
         skills: report.skills,
         commands: report.commands,
+        stats: report.stats,
         mcpUrl: report.mcpUrl,
         errors: report.errors,
         warnings: report.warnings,
@@ -255,7 +256,15 @@ async function requestHandler(req, res) {
         mcpToolsList: await post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }),
         claudePlugin: (() => {
           const js = validateClaudePlugin();
-          return { ok: js.valid, status: js.valid ? 200 : 500, skills: js.skills.map((a) => a.name), commands: js.commands, errors: js.errors };
+          return {
+            ok: js.valid,
+            status: js.valid ? 200 : 500,
+            skills: js.skills.map((a) => a.name),
+            commands: js.commands,
+            scripts: js.stats.scripts,
+            references: js.stats.references,
+            errors: js.errors
+          };
         })(),
         claudePluginZip: await (async () => {
           try {

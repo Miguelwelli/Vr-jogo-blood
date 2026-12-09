@@ -23,7 +23,8 @@ fs.writeFileSync(outPath, buf);
 
 console.log(`✅ Plugin do Claude empacotado: ${outPath} (${buf.length} bytes)`);
 console.log(`   ${report.manifest.name} v${report.manifest.version}`);
-console.log(`   Skills: ${report.skills.map((s) => s.name).join(', ')}`);
+console.log(`   Skills (${report.skills.length}): ${report.skills.map((s) => s.name).join(', ')}`);
+console.log(`   Conteúdo: ${report.stats.references} referências · ${report.stats.scripts} scripts · ${report.stats.assets} templates · ${report.stats.evalCases} casos de eval`);
 console.log(`   Comandos: ${report.commands.map((c) => `/${c}`).join(', ')}`);
 if (report.mcpUrl) console.log(`   MCP remoto: ${report.mcpUrl}`);
 console.log('   Upload: claude.ai → Plugins → Adicionar → Enviar um plugin');

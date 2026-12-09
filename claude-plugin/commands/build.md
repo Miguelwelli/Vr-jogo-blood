@@ -1,16 +1,19 @@
 ---
-description: Constrói o Vertical Slice atual com código completo, física calibrada e game feel incluído
+description: Constrói o Vertical Slice atual com código completo, física calibrada, arquitetura limpa e game feel incluído
 argument-hint: <o que construir agora> [engine: auto|web3d|web2d|unity|godot|unreal|roblox]
 ---
 
-Use a skill **gameforge-cortex** em modo `architect_and_build`.
+Use o roteador **gameforge-cortex** → `game-design-plan` (decisões) → `game-architecture` (módulos) → `game-feel-juice` (juice no Slice 1).
 
 Pedido: $ARGUMENTS
 
-Regras de execução:
+Ordem de execução:
 
-1. **Bloco de Decisões curto** (máx. 10 linhas) antes do código: toy-first, números reais, mapa de arquivos, orçamento de juice.
-2. **Código completo e executável** de todos os módulos do slice — sem `// TODO`, sem "resto igual", com imports corretos.
-3. Se for jogo web (Three.js/WebXR/Canvas), entregue algo que roda imediatamente no navegador, com controles na tela e áudio procedural via WebAudio (sem depender de assets externos).
-4. Inclua desde já: deltaTime clamped, object pooling nos spawners, hitstop/trauma shake, partículas direcionais e feedback de UI.
-5. Liste no fim: arquivos criados, controles, o que testar em 60 segundos e "🧭 PRÓXIMO PASSO DO ESTÚDIO" (com o bloco de módulos travados e decisões).
+1. **Detectar a engine** (`node skills/gameforge-cortex/scripts/engine-detect.js .` se houver projeto) e declarar versão + confiança.
+2. **Bloco de decisões** (máx. 12 linhas): toy-first, números reais, dono de cada estado, orçamento de juice.
+3. **Código completo e executável** dos módulos do slice — sem `// TODO`, sem omissão, imports corretos.
+   - Jogo web: roda direto no navegador, controles na tela, áudio procedural via WebAudio.
+   - Engine nativa: arquivos com caminho correto + instruções de cena/prefab.
+4. **Game feel desde já**: hitstop com timeScale e relógio real para câmera/UI, trauma shake, partículas direcionais, som com pitch variável.
+5. **Verificação**: liste o teste de 60 s (comando, teclas, resultado esperado).
+6. **Fecho**: arquivos criados, tabela de parâmetros aplicada, módulos travados, próximo passo.

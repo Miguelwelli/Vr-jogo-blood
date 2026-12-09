@@ -102,9 +102,15 @@ async function runTests() {
   // 6. Plugin oficial do Claude (manifesto .claude-plugin + SKILL.md + comandos + MCP)
   const pluginReport = validateClaudePlugin();
   assert.strictEqual(pluginReport.valid, true, `Plugin do Claude inválido: ${pluginReport.errors.join(' | ')}`);
-  assert(pluginReport.manifest.name === 'gameforge-cortex', 'Manifesto deve se chamar gameforge-cortex');
-  assert(pluginReport.skills.length >= 1, 'Deve conter ao menos uma Skill');
-  assert(pluginReport.commands.length >= 3, 'Deve conter os comandos /plan, /build, /audit, /juice');
+  assert.strictEqual(pluginReport.manifest.name, 'gameforge-cortex', 'Manifesto deve se chamar gameforge-cortex');
+  assert(pluginReport.skills.length >= 5, 'Deve conter as 5 skills especialistas');
+  for (const expected of ['gameforge-cortex', 'game-design-plan', 'game-feel-juice', 'game-code-audit', 'game-architecture']) {
+    assert(pluginReport.skills.some((s) => s.name === expected), `Skill ausente: ${expected}`);
+  }
+  assert(pluginReport.commands.length >= 5, 'Deve conter os comandos /plan, /build, /audit, /juice, /memory');
+  assert(pluginReport.stats.scripts >= 3, 'Skills devem trazer scripts executáveis (engine-detect, audit, tuning-audit)');
+  assert(pluginReport.stats.references >= 5, 'Skills devem trazer referências (progressive disclosure)');
+  assert(pluginReport.stats.evalCases >= 10, 'Deve haver casos de eval de trigger');
   assert(pluginReport.mcpUrl.includes('/mcp'), 'Deve expor o MCP remoto no .mcp.json');
 
   const pluginZip = buildClaudePluginZip();
@@ -113,6 +119,9 @@ async function runTests() {
   assert(zipText.includes('.claude-plugin/plugin.json'), 'ZIP deve conter o manifesto na raiz');
   assert(zipText.includes('skills/gameforge-cortex/SKILL.md'), 'ZIP deve conter a SKILL.md');
   assert(zipText.includes('references/tuning-tables.md'), 'ZIP deve incluir as referências da skill');
+  assert(zipText.includes('skills/game-feel-juice/SKILL.md'), 'ZIP deve incluir a skill de game feel');
+  assert(zipText.includes('skills/game-code-audit/scripts/audit.js'), 'ZIP deve incluir o auditor executável');
+  assert(zipText.includes('skills/gameforge-cortex/scripts/engine-detect.js'), 'ZIP deve incluir o detector de engine');
   console.log('  ✅ [6/6] Plugin Oficial do Claude (manifest + Skill + comandos + MCP) OK');
 
   console.log('\n🎉 TODOS OS TESTES PASSARAM COM SUCESSO!');

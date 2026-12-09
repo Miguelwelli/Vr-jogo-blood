@@ -1,0 +1,82 @@
+[
+  {
+    "id": "plan-new-game",
+    "kind": "should",
+    "expect": "game-design-plan",
+    "prompt": "quero fazer um jogo de plataforma 2D com dash, mas nao sei por onde comecar nem quais numeros usar na fisica do pulo"
+  },
+  {
+    "id": "plan-scope-cut",
+    "kind": "should",
+    "expect": "game-design-plan",
+    "prompt": "meu jogo cresceu demais, preciso cortar escopo e definir vertical slices com criterio de pronto"
+  },
+  {
+    "id": "feel-flat",
+    "kind": "should",
+    "expect": "game-feel-juice",
+    "prompt": "o tiro acerta mas o jogo parece murcho, sem impacto, queria hitstop e screen shake e particulas"
+  },
+  {
+    "id": "feel-floaty",
+    "kind": "should",
+    "expect": "game-feel-juice",
+    "prompt": "o pulo e a aterrissagem parecem flutuantes e sem peso, o personagem nao tem squash nem poeira"
+  },
+  {
+    "id": "audit-ai-code",
+    "kind": "should",
+    "expect": "game-code-audit",
+    "prompt": "recebi este codigo de jogo gerado por IA, audite e me de uma nota com os problemas criticos"
+  },
+  {
+    "id": "audit-stutter",
+    "kind": "should",
+    "expect": "game-code-audit",
+    "prompt": "revisar o projeto: o jogo trava a cada dois segundos e quero saber se o codigo presta antes de lancar"
+  },
+  {
+    "id": "arch-spaghetti",
+    "kind": "should",
+    "expect": "game-architecture",
+    "prompt": "esta tudo num arquivo unico gigante, quero separar em modulos sem quebrar o que ja funciona"
+  },
+  {
+    "id": "arch-new-feature",
+    "kind": "should",
+    "expect": "game-architecture",
+    "prompt": "preciso adicionar uma mecanica nova sem causar regressao e sem estado duplicado no HP"
+  },
+  {
+    "id": "router-engine",
+    "kind": "should",
+    "expect": "gameforge-cortex",
+    "prompt": "tenho um projeto em godot 4 e quero saber quais skills do cortex usar para implementar o inimigo"
+  },
+  {
+    "id": "router-build-unknown",
+    "kind": "should",
+    "expect": "gameforge-cortex",
+    "prompt": "crie um jogo de arena VR em three.js com ondas de inimigos, nao sei qual engine escolher"
+  },
+  {
+    "id": "near-miss-audit-vs-arch",
+    "kind": "near-miss",
+    "expect": "game-code-audit",
+    "reject": "game-architecture",
+    "prompt": "o codigo do meu jogo tem um bug de HP que volta sozinho, quero um diagnostico com nota"
+  },
+  {
+    "id": "near-miss-feel-vs-plan",
+    "kind": "near-miss",
+    "expect": "game-feel-juice",
+    "reject": "game-design-plan",
+    "prompt": "quero calibrar o hitstop e o trauma da camera do combate, nao quero planejar o jogo todo"
+  },
+  {
+    "id": "none-not-a-game",
+    "kind": "none",
+    "expect": null,
+    "prompt": "preciso de ajuda para configurar DNS de um dominio e certificado SSL no provedor"
+  }
+]

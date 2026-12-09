@@ -1,20 +1,23 @@
 ---
-description: Audita código de jogo gerado por IA (nota, falhas, correções cirúrgicas e prompt de reparo)
-argument-hint: <cole o código, ou informe o caminho do arquivo/pasta>
+description: Audita código de jogo (nota, falhas por severidade, correções cirúrgicas e prompt de reparo)
+argument-hint: <cole o código, ou informe o caminho de arquivo/pasta>
 ---
 
-Use a skill **gameforge-cortex** (seção 5 e `references/audit-checklist.md`) para auditar:
+Use a skill **game-code-audit**. Se o argumento for caminho/pasta, rode primeiro:
 
-$ARGUMENTS
+```bash
+node skills/game-code-audit/scripts/audit.js <caminho>
+```
 
-Se o argumento for um caminho, leia os arquivos antes de responder.
+Alvo: $ARGUMENTS
 
 Entregue exatamente:
 
 1. `🎯 NOTA: 0-100 · CONCEITO: S/A/B/C/D · APROVADO: sim/não`
-2. **Falhas** agrupadas por severidade (🔴 crítica −30 · 🟠 alta −18 · 🟡 média −10), cada uma com trecho, consequência real no jogo e correção.
-3. **Pontos fortes** detectados (deltaTime, FSM, pooling, juice, XR…).
-4. **Prompt de reparo** pronto para colar na IA que gerou o código: numerado, proibindo `// TODO` e exigindo módulos completos sem regressão.
-5. **Veredito de engenharia** em 2 linhas: o jogo vai rodar? vai parecer bom? qual o risco de quebrar na próxima iteração?
+2. **Falhas** por severidade (🔴 −30 · 🟠 −18 · 🟡 −10), cada uma com trecho real, consequência no jogo e correção mínima.
+3. **Falsos positivos descartados** (o script é triagem; diga o que você confirmou no código).
+4. **Pontos fortes** detectados.
+5. **Prompt de reparo** numerado, proibindo `// TODO` e exigindo arquivos completos com contratos preservados.
+6. **Veredito** em 2 linhas: roda? parece bom? o que quebra na próxima iteração?
 
-Não reescreva o código por conta própria nesta etapa — só audite, a menos que o usuário peça o patch.
+Não reescreva o código nesta etapa, a menos que o usuário peça o patch.

@@ -48,7 +48,7 @@ O **GameForge Cortex** resolve todos esses problemas funcionando como um **Córt
 | 📘 OpenAPI 3.1 (ChatGPT Actions) | https://gameforge-cortex.vercel.app/openapi.json |
 | 🧠 MCP HTTP (JSON-RPC 2.0) | https://gameforge-cortex.vercel.app/mcp |
 | 🧠 Plugin do Claude (.zip) | https://gameforge-cortex.vercel.app/api/claude-plugin.zip |
-| 📋 Validação do Plugin do Claude | https://gameforge-cortex.vercel.app/api/claude-plugin-info |
+| 📋 Validação/stats do Plugin do Claude | https://gameforge-cortex.vercel.app/api/claude-plugin-info |
 | 📦 Download da Extensão (.zip) | https://gameforge-cortex.vercel.app/api/extension.zip |
 | ✅ Auto-teste ponta a ponta | https://gameforge-cortex.vercel.app/api/self-test |
 | 🔎 Diagnóstico de runtime | https://gameforge-cortex.vercel.app/api/self-check |
@@ -77,32 +77,50 @@ Acesse **`http://localhost:3000`** (local) ou **https://gameforge-cortex.vercel.
 
 ## 🧠 Instalar como Plugin oficial do Claude (recomendado)
 
-O repositório inclui um plugin nativo do Claude em `claude-plugin/` (manifesto `.claude-plugin/plugin.json` + Skill + comandos + MCP remoto), empacotado como `.zip` pronto para upload:
+Plugin v2.0 em `claude-plugin/`: **roteador por engine + 4 skills especialistas + 3 scripts executáveis + 5 comandos + MCP remoto**, empacotado em `.zip` pronto para upload.
 
 ```
 gameforge-cortex-claude-plugin.zip
-├── .claude-plugin/plugin.json      # manifesto (nome, versão, skills, comandos, mcpServers)
-├── .mcp.json                       # MCP remoto: https://gameforge-cortex.vercel.app/mcp
-├── skills/gameforge-cortex/
-│   ├── SKILL.md                    # protocolo de estúdio sênior
-│   └── references/                 # engines, gêneros, tuning físico, auditoria
-└── commands/                       # /plan, /build, /audit, /juice
+├── .claude-plugin/plugin.json       # manifesto (5 skills, 5 comandos, MCP)
+├── .mcp.json                        # MCP remoto
+├── skills/
+│   ├── gameforge-cortex/            # ROTEADOR: fingerprint de engine + despacho
+│   │   ├── references/              # engine-rules (sintoma→causa→correção), detecção, gêneros
+│   │   ├── scripts/engine-detect.js # detecta engine + versão de qualquer projeto
+│   │   └── assets/session-brief.md  # template de memória
+│   ├── game-design-plan/            # GDD técnico + tuning-audit.js (valida v²/2g, janelas, TTK)
+│   ├── game-feel-juice/             # tiers de juice, hitstop, trauma², acessibilidade
+│   ├── game-code-audit/             # audit.js: nota S/A/B/C/D + 12 detectores
+│   └── game-architecture/           # dono de estado, contratos, pooling, memória
+├── commands/                        # /plan /build /audit /juice /memory
+└── evals/triggers.json              # 13 casos de trigger (should/near-miss/none)
 ```
 
 **Como instalar**
 1. Baixe **[gameforge-cortex-claude-plugin.zip](https://gameforge-cortex.vercel.app/api/claude-plugin.zip)** (ou rode `npm run pack:claude`).
 2. No Claude: **Plugins → Adicionar → Enviar um plugin**.
-3. Arraste o `.zip`. A Skill é ativada automaticamente em pedidos de jogo.
-4. Opcional: adicione o conector personalizado apontando para `https://gameforge-cortex.vercel.app/mcp` para as ferramentas ao vivo.
+3. Arraste o `.zip`. A skill é ativada automaticamente em pedidos de jogo.
+4. Opcional: conector personalizado em `https://gameforge-cortex.vercel.app/mcp` para as ferramentas ao vivo.
+
+**Scripts que provam o diagnóstico** (rodam sem dependências)
+
+```bash
+node claude-plugin/skills/gameforge-cortex/scripts/engine-detect.js <projeto>
+node claude-plugin/skills/game-design-plan/scripts/tuning-audit.js params.json
+node claude-plugin/skills/game-code-audit/scripts/audit.js <arquivo|pasta>
+```
 
 **Comandos**
 
 | Comando | Função |
 | --- | --- |
-| `/gameforge-cortex:plan <ideia>` | GDD técnico sênior (pilares, números, arquitetura, slices) sem código |
-| `/gameforge-cortex:build <pedido>` | Vertical Slice completo com física calibrada e juice |
-| `/gameforge-cortex:audit <código>` | Nota 0–100 + falhas + prompt de reparo |
-| `/gameforge-cortex:juice <alvo>` | Orçamento e patches de Game Feel |
+| `/gameforge-cortex:plan <ideia>` | GDD técnico sênior com números validados |
+| `/gameforge-cortex:build <pedido>` | Vertical Slice completo (arquitetura + juice) |
+| `/gameforge-cortex:audit <alvo>` | Nota + falhas + prompt de reparo |
+| `/gameforge-cortex:juice <alvo>` | Tiers de feedback e acessibilidade |
+| `/gameforge-cortex:memory <módulo>` | Trava módulos e decisões do projeto |
+
+**Qualidade medida:** `npm run validate` (frontmatter, links, ZIP) + `npm run eval:triggers` (13 casos, 100 % de acerto) + `npm test` (6 suítes).
 
 ---
 
