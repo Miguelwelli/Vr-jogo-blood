@@ -24,9 +24,27 @@ No PC, o mouse funciona como toque (emulação ativada no projeto) — dá para 
 
 ## Como abrir
 
-1. Extraia o ZIP.
-2. Abra o **Godot 4.2+** → *Importar* → selecione a pasta `GuilaTag` (onde está o `project.godot`).
-3. Aperte **F5** (ou F6 para rodar só a cena) para jogar.
+1. Extraia o ZIP **em uma pasta nova**.
+2. Abra o **Godot 4.2+** → *Importar* → selecione o arquivo `GuilaTag/project.godot`.
+3. Execute o projeto (F5 no computador) e toque em **JOGAR**.
+
+Também é possível selecionar o ZIP no importador do Godot: escolha uma pasta
+de destino **nova, vazia e com permissão de escrita**. Não reutilize a pasta
+da tentativa de extração que falhou.
+
+## Atualização 1.0.2 — extração do ZIP
+
+- Incluídas entradas explícitas para as pastas no ZIP, antes dos arquivos.
+  O importador do Godot 4.2 cria as pastas a partir dessas entradas; apenas
+  conferir a integridade do ZIP não detectava a ausência delas.
+- Removida a pasta `tests/` do pacote de distribuição. Esses arquivos são
+  opcionais, continuam no repositório para desenvolvimento e não são necessários
+  para abrir ou jogar.
+- Mantida a correção de toque do botão **JOGAR** da versão 1.0.1.
+
+**Para atualizar:** extraia o novo ZIP em uma pasta nova e importe o novo
+`GuilaTag/project.godot`. Confirme **v1.0.2** no rodapé do menu. Se já tinha
+exportado um APK, é preciso exportá-lo novamente a partir do projeto corrigido.
 
 ## Atualização 1.0.1 — botão JOGAR
 
@@ -38,13 +56,11 @@ No PC, o mouse funciona como toque (emulação ativada no projeto) — dá para 
 - Adicionados testes de regressão com eventos reais de toque e mouse, incluindo
   iniciar, reiniciar, joystick, câmera e pulo com múltiplos dedos.
 
-**Para atualizar:** extraia o novo ZIP em uma pasta nova e importe o novo
-`GuilaTag/project.godot`. Confirme **v1.0.1** no rodapé do menu. Se já tinha
-exportado um APK, é preciso exportá-lo novamente a partir do projeto corrigido.
+## Testes (somente no repositório)
 
-## Testes
-
-Com o Godot 4 no PATH, a partir da pasta que contém `GuilaTag/`:
+Os testes não são incluídos no ZIP de distribuição. Para executá-los, use o
+checkout completo do repositório Git. Com o Godot 4 no PATH, a partir da pasta
+que contém `GuilaTag/`:
 
 ```sh
 godot --headless --path GuilaTag --editor --import --quit

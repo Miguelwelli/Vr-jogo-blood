@@ -1,15 +1,17 @@
-name: Godot menu and touch tests
+name: Godot and ZIP tests
 
 on:
   push:
     paths:
       - 'GuilaTag/**'
-      - 'tools/test_godot.py'
+      - 'tools/**'
+      - 'GuilaTag.zip'
       - '.github/workflows/godot-tests.yml'
   pull_request:
     paths:
       - 'GuilaTag/**'
-      - 'tools/test_godot.py'
+      - 'tools/**'
+      - 'GuilaTag.zip'
       - '.github/workflows/godot-tests.yml'
 
 permissions:
@@ -21,6 +23,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check release ZIP and Godot-style extraction
+        run: |
+          python3 tools/package_project.py --check
+          python3 -m unittest discover -s tools -p 'test_package.py' -v
       - name: Download Godot 4.2.2 (minimum supported version)
         env:
           GODOT_VERSION: 4.2.2-stable

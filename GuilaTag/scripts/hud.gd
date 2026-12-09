@@ -127,7 +127,7 @@ func _build_menu() -> void:
 	vbox.add_child(btn)
 
 	var footer := _make_label(15, HORIZONTAL_ALIGNMENT_CENTER)
-	footer.text = "v1.0.1 • Feito com Godot 4 • Inspirado em Gorilla Tag"
+	footer.text = "v1.0.2 • Feito com Godot 4 • Inspirado em Gorilla Tag"
 	footer.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
 	vbox.add_child(footer)
 
