@@ -122,9 +122,41 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, buildOpenApiSpec(baseUrl));
     }
 
+    // 3.1 Auto-diagnóstico de runtime (arquivos empacotados na função serverless)
+    if (pathname === '/api/self-check' && req.method === 'GET') {
+      const safeList = (dir) => {
+        try {
+          return { exists: true, entries: fs.readdirSync(dir) };
+        } catch (e) {
+          return { exists: false, error: e.message };
+        }
+      };
+      return sendJson(res, 200, {
+        ok: true,
+        dirname: __dirname,
+        cwd: process.cwd(),
+        node: process.version,
+        public: safeList(PUBLIC_DIR),
+        extension: safeList(EXTENSION_DIR)
+      });
+    }
+
     // 4. Download direto do pacote ZIP da Extensão Chrome/Edge
     if (pathname === '/api/extension.zip' && req.method === 'GET') {
-      const zipBuf = createZipBufferFromDirectory(EXTENSION_DIR);
+      let zipBuf;
+      try {
+        zipBuf = createZipBufferFromDirectory(EXTENSION_DIR);
+      } catch (zipError) {
+        return sendJson(res, 200, {
+          ok: false,
+          error: zipError.message,
+          stack: String(zipError.stack || '').split('\n').slice(0, 8),
+          extensionDir: EXTENSION_DIR,
+          extensionDirExists: fs.existsSync(EXTENSION_DIR),
+          dirname: __dirname,
+          cwd: process.cwd()
+        });
+      }
       res.writeHead(200, {
         'Content-Type': 'application/zip',
         'Content-Disposition': 'attachment; filename="gameforge-cortex-extension.zip"',
