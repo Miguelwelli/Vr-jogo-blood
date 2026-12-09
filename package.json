@@ -7,7 +7,9 @@
     "start": "node server.js",
     "dev": "node server.js",
     "pack:extension": "node scripts/pack-extension.js",
-    "test": "node scripts/smoke-test.js"
+    "test": "node scripts/smoke-test.js",
+    "pack:claude": "node scripts/pack-claude-plugin.js",
+    "pack:all": "node scripts/pack-extension.js && node scripts/pack-claude-plugin.js"
   },
   "keywords": [
     "gamedev",

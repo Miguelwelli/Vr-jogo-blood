@@ -1,0 +1,29 @@
+{
+  "name": "gameforge-cortex",
+  "version": "1.0.0",
+  "description": "Transforma o Claude em um Estúdio Sênior de Jogos: protocolo de decisão de Game Design, arquitetura anti-espaguete por engine (Web 3D/VR, 2D, Unity, Godot 4, Unreal 5, Roblox), calibração de física/game feel (juice), auditoria de código gerado por IA e memória anti-amnésia por Vertical Slices.",
+  "author": {
+    "name": "Miguel Marques",
+    "url": "https://github.com/Miguelwelli"
+  },
+  "homepage": "https://gameforge-cortex.vercel.app",
+  "repository": "https://github.com/Miguelwelli/Vr-jogo-blood",
+  "license": "MIT",
+  "keywords": [
+    "gamedev",
+    "game-design",
+    "game-feel",
+    "juice",
+    "threejs",
+    "webxr",
+    "unity",
+    "godot",
+    "unreal",
+    "roblox",
+    "architecture",
+    "vertical-slice"
+  ],
+  "skills": "./skills",
+  "commands": "./commands",
+  "mcpServers": "./.mcp.json"
+}

@@ -17,6 +17,9 @@
     </div>
 
     <div class="topbar-actions">
+      <a href="/api/claude-plugin.zip" class="btn btn-claude" download="gameforge-cortex-claude-plugin.zip">
+        🧠 Plugin do Claude (.zip)
+      </a>
       <a href="/api/extension.zip" class="btn btn-outline" download="gameforge-cortex-extension.zip">
         📦 Baixar Extensão Chrome/Edge (.zip)
       </a>
@@ -257,6 +260,19 @@
     <!-- ABA 4: GUIA DE INSTALAÇÃO HÍBRIDA -->
     <section id="tab-install" class="tab-panel">
       <div class="install-grid">
+        <div class="card" style="border-color: rgba(217,119,87,0.45);">
+          <div class="step-tag">PARTE 0 — PLUGIN NATIVO DO CLAUDE (claude.ai)</div>
+          <h2>🧠 Instalar o Cortex como Plugin oficial do Claude</h2>
+          <ol class="steps-list">
+            <li>Clique em <strong>"🧠 Plugin do Claude (.zip)"</strong> no topo desta página (ou baixe <a href="/api/claude-plugin.zip" style="color:#fda4af;">/api/claude-plugin.zip</a>).</li>
+            <li>No Claude, abra <strong>Plugins → Adicionar → Enviar um plugin</strong>.</li>
+            <li>Arraste o arquivo <code>gameforge-cortex-claude-plugin.zip</code> na área de upload. O pacote já contém o manifesto <code>.claude-plugin/plugin.json</code>, a Skill <code>gameforge-cortex</code> e 4 comandos.</li>
+            <li>Pronto: a Skill ativa sozinha em qualquer pedido de jogo. Use também <code>/gameforge-cortex:plan</code>, <code>:build</code>, <code>:audit</code> e <code>:juice</code>.</li>
+            <li>Opcional: conecte as ferramentas ao vivo em <strong>Plugins → Conector personalizado</strong> com a URL <code id="liveMcpUrl">/mcp</code>.</li>
+          </ol>
+          <p class="muted" style="margin-top:8px;">Conteúdo do plugin: protocolo de estúdio sênior, regras por engine (WebXR, 2D, Unity, Godot 4, UE5, Roblox), playbooks de gênero, tabelas de física calibrada e checklist de auditoria.</p>
+        </div>
+
         <div class="card">
           <div class="step-tag">PARTE 1 — FUNCIONA NOS 3 AO MESMO TEMPO</div>
           <h2>🧩 Extensão de Navegador (ChatGPT + Gemini + Claude)</h2>

@@ -43,15 +43,19 @@ function collectFilesRecursive(dir, baseDir = dir, out = []) {
 
 const { generateIconPng } = require('./icon-generator');
 
-function createZipBufferFromDirectory(sourceDir) {
+function createZipBufferFromDirectory(sourceDir, options = {}) {
+  const { ensureExtensionIcons = false } = options;
   const files = collectFilesRecursive(sourceDir);
   const existingRelPaths = new Set(files.map((f) => f.relPath));
   const virtualFiles = [];
 
-  for (const size of [16, 48, 128]) {
-    const iconRel = `icons/icon${size}.png`;
-    if (!existingRelPaths.has(iconRel)) {
-      virtualFiles.push({ relPath: iconRel, buffer: generateIconPng(size) });
+  // Fallback exclusivo da Extensão MV3: garante os PNGs mesmo se não forem empacotados
+  if (ensureExtensionIcons) {
+    for (const size of [16, 48, 128]) {
+      const iconRel = `icons/icon${size}.png`;
+      if (!existingRelPaths.has(iconRel)) {
+        virtualFiles.push({ relPath: iconRel, buffer: generateIconPng(size) });
+      }
     }
   }
 

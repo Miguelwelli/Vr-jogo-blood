@@ -47,6 +47,8 @@ O **GameForge Cortex** resolve todos esses problemas funcionando como um **Córt
 | 🩺 Health Check | https://gameforge-cortex.vercel.app/api/health |
 | 📘 OpenAPI 3.1 (ChatGPT Actions) | https://gameforge-cortex.vercel.app/openapi.json |
 | 🧠 MCP HTTP (JSON-RPC 2.0) | https://gameforge-cortex.vercel.app/mcp |
+| 🧠 Plugin do Claude (.zip) | https://gameforge-cortex.vercel.app/api/claude-plugin.zip |
+| 📋 Validação do Plugin do Claude | https://gameforge-cortex.vercel.app/api/claude-plugin-info |
 | 📦 Download da Extensão (.zip) | https://gameforge-cortex.vercel.app/api/extension.zip |
 | ✅ Auto-teste ponta a ponta | https://gameforge-cortex.vercel.app/api/self-test |
 | 🔎 Diagnóstico de runtime | https://gameforge-cortex.vercel.app/api/self-check |
@@ -64,11 +66,43 @@ npm start
 # Rodar a suíte de validação automatizada
 npm test
 
-# Gerar o pacote .zip da Extensão Chrome/Edge via terminal (opcional, o site também baixa!)
+# Gerar os pacotes .zip (Extensão Chrome/Edge e Plugin do Claude) via terminal
 npm run pack:extension
+npm run pack:claude      # ou: npm run pack:all
 ```
 
 Acesse **`http://localhost:3000`** (local) ou **https://gameforge-cortex.vercel.app** (produção) para usar o **Estúdio Web**, baixar a extensão `.zip` e testar o **Auditor de Código**.
+
+---
+
+## 🧠 Instalar como Plugin oficial do Claude (recomendado)
+
+O repositório inclui um plugin nativo do Claude em `claude-plugin/` (manifesto `.claude-plugin/plugin.json` + Skill + comandos + MCP remoto), empacotado como `.zip` pronto para upload:
+
+```
+gameforge-cortex-claude-plugin.zip
+├── .claude-plugin/plugin.json      # manifesto (nome, versão, skills, comandos, mcpServers)
+├── .mcp.json                       # MCP remoto: https://gameforge-cortex.vercel.app/mcp
+├── skills/gameforge-cortex/
+│   ├── SKILL.md                    # protocolo de estúdio sênior
+│   └── references/                 # engines, gêneros, tuning físico, auditoria
+└── commands/                       # /plan, /build, /audit, /juice
+```
+
+**Como instalar**
+1. Baixe **[gameforge-cortex-claude-plugin.zip](https://gameforge-cortex.vercel.app/api/claude-plugin.zip)** (ou rode `npm run pack:claude`).
+2. No Claude: **Plugins → Adicionar → Enviar um plugin**.
+3. Arraste o `.zip`. A Skill é ativada automaticamente em pedidos de jogo.
+4. Opcional: adicione o conector personalizado apontando para `https://gameforge-cortex.vercel.app/mcp` para as ferramentas ao vivo.
+
+**Comandos**
+
+| Comando | Função |
+| --- | --- |
+| `/gameforge-cortex:plan <ideia>` | GDD técnico sênior (pilares, números, arquitetura, slices) sem código |
+| `/gameforge-cortex:build <pedido>` | Vertical Slice completo com física calibrada e juice |
+| `/gameforge-cortex:audit <código>` | Nota 0–100 + falhas + prompt de reparo |
+| `/gameforge-cortex:juice <alvo>` | Orçamento e patches de Game Feel |
 
 ---
 

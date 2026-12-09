@@ -22,6 +22,7 @@ const {
 const { handleMcpJsonRpc, MCP_TOOLS } = require('./src/mcp/mcp-server');
 const { buildOpenApiSpec } = require('./src/core/openapi-spec');
 const { createZipBufferFromDirectory } = require('./src/core/zip-builder');
+const { validateClaudePlugin, buildClaudePluginZip } = require('./src/core/claude-plugin');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const EXTENSION_DIR = path.join(__dirname, 'extension');
@@ -104,7 +105,8 @@ async function requestHandler(req, res) {
         version: '1.0.0',
         supportedAIs: ['chatgpt', 'gemini', 'claude'],
         mcpToolsCount: MCP_TOOLS.length,
-        enginesCount: Object.keys(ENGINES).length
+        enginesCount: Object.keys(ENGINES).length,
+        claudePlugin: validateClaudePlugin().valid ? 'ready' : 'invalid'
       });
     }
 
@@ -145,7 +147,7 @@ async function requestHandler(req, res) {
     if (pathname === '/api/extension.zip' && req.method === 'GET') {
       let zipBuf;
       try {
-        zipBuf = createZipBufferFromDirectory(EXTENSION_DIR);
+        zipBuf = createZipBufferFromDirectory(EXTENSION_DIR, { ensureExtensionIcons: true });
       } catch (zipError) {
         return sendJson(res, 200, {
           ok: false,
@@ -184,12 +186,45 @@ async function requestHandler(req, res) {
       }
       let local;
       try {
-        const localZip = createZipBufferFromDirectory(EXTENSION_DIR);
+        const localZip = createZipBufferFromDirectory(EXTENSION_DIR, { ensureExtensionIcons: true });
         local = { ok: true, bytes: localZip.length };
       } catch (localError) {
         local = { ok: false, error: localError.message, stack: String(localError.stack || '').split('\n').slice(0, 6) };
       }
       return sendJson(res, 200, { baseUrl, probe, local });
+    }
+
+    // 4.1-b Plugin oficial do Claude: download direto do .zip
+    if ((pathname === '/api/claude-plugin.zip' || pathname === '/api/claude-plugin') && req.method === 'GET') {
+      let pluginZip;
+      try {
+        pluginZip = buildClaudePluginZip();
+      } catch (zipError) {
+        return sendJson(res, 200, { ok: false, error: zipError.message });
+      }
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="gameforge-cortex-claude-plugin.zip"',
+        'Content-Length': pluginZip.length
+      });
+      res.end(pluginZip);
+      return;
+    }
+
+    // 4.1-c Plugin oficial do Claude: manifesto/validação em JSON
+    if (pathname === '/api/claude-plugin-info' && req.method === 'GET') {
+      const report = validateClaudePlugin();
+      return sendJson(res, 200, {
+        ok: report.valid,
+        name: report.manifest ? report.manifest.name : null,
+        version: report.manifest ? report.manifest.version : null,
+        skills: report.skills,
+        commands: report.commands,
+        mcpUrl: report.mcpUrl,
+        errors: report.errors,
+        warnings: report.warnings,
+        downloadUrl: `${getBaseUrlFromReq(req)}/api/claude-plugin.zip`
+      });
     }
 
     // 4.2 Auto-teste ponta a ponta (GET): valida POSTs, memória e MCP de dentro do runtime
@@ -218,6 +253,19 @@ async function requestHandler(req, res) {
         createProject: await post('/api/projects', { name: 'Self Test', concept: 'Teste automático de memória' }),
         mcpInitialize: await post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize' }),
         mcpToolsList: await post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+        claudePlugin: (() => {
+          const js = validateClaudePlugin();
+          return { ok: js.valid, status: js.valid ? 200 : 500, skills: js.skills.map((a) => a.name), commands: js.commands, errors: js.errors };
+        })(),
+        claudePluginZip: await (async () => {
+          try {
+            const r = await fetch(`${baseUrl}/api/claude-plugin.zip`);
+            const b = Buffer.from(await r.arrayBuffer());
+            return { status: r.status, ok: r.ok && b.length > 5000 && b.slice(0, 2).toString('utf8') === 'PK', bytes: b.length };
+          } catch (e) {
+            return { status: 0, ok: false, error: e.message };
+          }
+        })(),
         mcpToolCall: await post('/mcp', {
           jsonrpc: '2.0',
           id: 3,

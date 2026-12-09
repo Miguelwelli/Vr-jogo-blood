@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "gameforge-cortex": {
+      "type": "http",
+      "url": "https://gameforge-cortex.vercel.app/mcp"
+    }
+  }
+}

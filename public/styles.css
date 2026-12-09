@@ -355,6 +355,13 @@ select:focus {
   border: 1px solid rgba(244, 63, 94, 0.45);
 }
 
+.btn-claude {
+  background: linear-gradient(135deg, #d97757, #b4573a);
+  color: #fffaf6;
+  border: 1px solid rgba(217, 119, 87, 0.6);
+  box-shadow: 0 6px 18px rgba(217, 119, 87, 0.22);
+}
+
 .btn-ghost {
   background: rgba(255, 255, 255, 0.05);
   color: #cbd5e1;

@@ -5,6 +5,6 @@ const { createZipBufferFromDirectory } = require('../src/core/zip-builder');
 const extDir = path.join(__dirname, '..', 'extension');
 const outPath = path.join(__dirname, '..', 'gameforge-cortex-extension.zip');
 
-const buf = createZipBufferFromDirectory(extDir);
+const buf = createZipBufferFromDirectory(extDir, { ensureExtensionIcons: true });
 fs.writeFileSync(outPath, buf);
 console.log(`✅ Extensão empacotada com sucesso: ${outPath} (${buf.length} bytes)`);
