@@ -166,6 +166,32 @@ async function requestHandler(req, res) {
       return;
     }
 
+    // 4.1 Sonda de diagnóstico: testa o download do ZIP de dentro do próprio runtime
+    if (pathname === '/api/zip-probe' && req.method === 'GET') {
+      const baseUrl = getBaseUrlFromReq(req);
+      let probe;
+      try {
+        const resp = await fetch(`${baseUrl}/api/extension.zip`);
+        const buf = Buffer.from(await resp.arrayBuffer());
+        probe = {
+          status: resp.status,
+          contentType: resp.headers.get('content-type'),
+          bytes: buf.length,
+          zipSignature: buf.slice(0, 2).toString('utf8') === 'PK'
+        };
+      } catch (probeError) {
+        probe = { status: 0, error: probeError.message };
+      }
+      let local;
+      try {
+        const localZip = createZipBufferFromDirectory(EXTENSION_DIR);
+        local = { ok: true, bytes: localZip.length };
+      } catch (localError) {
+        local = { ok: false, error: localError.message, stack: String(localError.stack || '').split('\n').slice(0, 6) };
+      }
+      return sendJson(res, 200, { baseUrl, probe, local });
+    }
+
     // 5. Endpoint Arquiteto de Jogo
     if (pathname === '/api/architect' && req.method === 'POST') {
       const body = await readJsonBody(req);
