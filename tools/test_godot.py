@@ -2,6 +2,7 @@
 """Run the real Godot importer and menu/input regression test without hiding errors."""
 
 import argparse
+import os
 from pathlib import Path
 import re
 import shutil
@@ -31,7 +32,12 @@ def run_checked(command: list[str]) -> bool:
     print(result.stdout)
     # Godot can report script/runtime errors while still exiting with code 0.
     errors = re.search(r"(?:SCRIPT ERROR:|(?:^|\n)ERROR:)", result.stdout)
-    return result.returncode == 0 and errors is None
+    success = result.returncode == 0 and errors is None
+    if not success and os.environ.get("GITHUB_ACTIONS"):
+        # Make diagnostics available in the Checks API as well as the log archive.
+        message = result.stdout[-60000:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print("::error title=Godot validation failed::" + message, flush=True)
+    return success
 
 
 def main() -> int:

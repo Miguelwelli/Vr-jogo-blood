@@ -28,6 +28,33 @@ No PC, o mouse funciona como toque (emulação ativada no projeto) — dá para 
 2. Abra o **Godot 4.2+** → *Importar* → selecione a pasta `GuilaTag` (onde está o `project.godot`).
 3. Aperte **F5** (ou F6 para rodar só a cena) para jogar.
 
+## Atualização 1.0.1 — botão JOGAR
+
+- Corrigido o toque nos botões **JOGAR** e **JOGAR NOVAMENTE**. A opção
+  `input_devices/pointing/emulate_mouse_from_touch` precisa estar ativada para
+  que os botões padrão do Godot recebam os toques do celular como cliques.
+  A emulação inversa continua ativada para testar com mouse no computador.
+- Corrigida a propriedade da malha das partículas do primeiro contágio.
+- Adicionados testes de regressão com eventos reais de toque e mouse, incluindo
+  iniciar, reiniciar, joystick, câmera e pulo com múltiplos dedos.
+
+**Para atualizar:** extraia o novo ZIP em uma pasta nova e importe o novo
+`GuilaTag/project.godot`. Confirme **v1.0.1** no rodapé do menu. Se já tinha
+exportado um APK, é preciso exportá-lo novamente a partir do projeto corrigido.
+
+## Testes
+
+Com o Godot 4 no PATH, a partir da pasta que contém `GuilaTag/`:
+
+```sh
+godot --headless --path GuilaTag --editor --import --quit
+godot --headless --path GuilaTag --script res://tests/test_menu_input.gd
+```
+
+No repositório, `python3 tools/test_godot.py` também executa os dois passos e
+reprova caso o Godot registre erros de script, mesmo se retornar código zero.
+O workflow do GitHub executa esse teste com o Godot 4.2.2.
+
 ## Exportar para Android
 
 1. No Godot: *Projeto → Exportar...* → adicione o preset **Android**.
