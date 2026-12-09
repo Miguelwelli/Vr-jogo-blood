@@ -39,6 +39,22 @@ O **GameForge Cortex** resolve todos esses problemas funcionando como um **Córt
 
 ---
 
+## 🌍 Instância Já Publicada (Produção na Vercel)
+
+| Recurso | URL |
+| --- | --- |
+| 🎛️ Estúdio Web | https://gameforge-cortex.vercel.app |
+| 🩺 Health Check | https://gameforge-cortex.vercel.app/api/health |
+| 📘 OpenAPI 3.1 (ChatGPT Actions) | https://gameforge-cortex.vercel.app/openapi.json |
+| 🧠 MCP HTTP (JSON-RPC 2.0) | https://gameforge-cortex.vercel.app/mcp |
+| 📦 Download da Extensão (.zip) | https://gameforge-cortex.vercel.app/api/extension.zip |
+| ✅ Auto-teste ponta a ponta | https://gameforge-cortex.vercel.app/api/self-test |
+| 🔎 Diagnóstico de runtime | https://gameforge-cortex.vercel.app/api/self-check |
+
+> ⚠️ **Memória de projetos em produção:** na Vercel o filesystem é efêmero, então a memória anti-amnésia grava em `/tmp` por instância (inclusive as ferramentas MCP `manage_project_memory`). Para persistência durável entre sessões, rode o servidor localmente (`npm start`) ou conecte um banco externo. As respostas de arquitetura, prompts e auditoria são 100% stateless e funcionam perfeitamente na nuvem.
+
+---
+
 ## 🚀 Como Rodar Agora
 
 ```bash
@@ -52,7 +68,7 @@ npm test
 npm run pack:extension
 ```
 
-Acesse **`http://localhost:3000`** para usar o **Estúdio Web**, baixar a extensão `.zip` e testar o **Auditor de Código**.
+Acesse **`http://localhost:3000`** (local) ou **https://gameforge-cortex.vercel.app** (produção) para usar o **Estúdio Web**, baixar a extensão `.zip` e testar o **Auditor de Código**.
 
 ---
 
@@ -78,6 +94,6 @@ Adicione ao seu `claude_desktop_config.json` ou `~/.gemini/settings.json`:
 ```
 
 ### 3. ChatGPT Custom GPT (GPT Actions via OpenAPI)
-1. Faça deploy deste repositório na **Vercel** (já configurado com `vercel.json` e `api/index.js`).
+1. O projeto já está publicado na **Vercel** (configurado com `vercel.json` + builder `@vercel/node` em `api/index.js`).
 2. Ao criar/editar um Custom GPT no ChatGPT, vá em **Actions → Import from URL** e informe:
-   `https://SEU-DOMINIO.vercel.app/openapi.json`
+   `https://gameforge-cortex.vercel.app/openapi.json`

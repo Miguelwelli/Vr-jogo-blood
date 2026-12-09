@@ -192,6 +192,44 @@ async function requestHandler(req, res) {
       return sendJson(res, 200, { baseUrl, probe, local });
     }
 
+    // 4.2 Auto-teste ponta a ponta (GET): valida POSTs, memória e MCP de dentro do runtime
+    if (pathname === '/api/self-test' && req.method === 'GET') {
+      const baseUrl = getBaseUrlFromReq(req);
+      const post = async (route, body) => {
+        try {
+          const resp = await fetch(`${baseUrl}${route}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const text = await resp.text();
+          let json = null;
+          try { json = JSON.parse(text); } catch { /* resposta não-JSON */ }
+          return { status: resp.status, bytes: text.length, ok: resp.ok, keys: json ? Object.keys(json).slice(0, 8) : [] };
+        } catch (e) {
+          return { status: 0, ok: false, error: e.message };
+        }
+      };
+
+      const results = {
+        architect: await post('/api/architect', { concept: 'Arena VR de combate com espadas e ondas de inimigos' }),
+        compilePrompt: await post('/api/compile-prompt', { userRequest: 'Crie o Slice 1 jogável', targetAI: 'claude' }),
+        auditCode: await post('/api/audit-code', { code: 'function animate(){ obj.position.x += 5; } // TODO: resto do codigo' }),
+        createProject: await post('/api/projects', { name: 'Self Test', concept: 'Teste automático de memória' }),
+        mcpInitialize: await post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize' }),
+        mcpToolsList: await post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+        mcpToolCall: await post('/mcp', {
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'tools/call',
+          params: { name: 'architect_game_blueprint', arguments: { concept: 'Plataforma 2D com dash' } }
+        })
+      };
+
+      const allOk = Object.values(results).every((r) => r.ok);
+      return sendJson(res, 200, { ok: allOk, baseUrl, runtime: { node: process.version, dirname: __dirname }, results });
+    }
+
     // 5. Endpoint Arquiteto de Jogo
     if (pathname === '/api/architect' && req.method === 'POST') {
       const body = await readJsonBody(req);

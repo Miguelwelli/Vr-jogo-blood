@@ -5,7 +5,7 @@
  */
 
 const DEFAULT_SETTINGS = {
-  apiBaseUrl: 'http://localhost:3000',
+  apiBaseUrl: 'https://gameforge-cortex.vercel.app',
   defaultEngine: 'auto',
   defaultGenre: 'auto',
   defaultMode: 'architect_and_build',

@@ -5,11 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const msg = document.getElementById('msg');
 
   chrome.storage.local.get(['apiBaseUrl'], (res) => {
-    apiInput.value = res.apiBaseUrl || 'http://localhost:3000';
+    apiInput.value = res.apiBaseUrl || 'https://gameforge-cortex.vercel.app';
   });
 
   saveBtn.addEventListener('click', async () => {
-    const cleanUrl = (apiInput.value || 'http://localhost:3000').trim().replace(/\/+$/, '');
+    const cleanUrl = (apiInput.value || 'https://gameforge-cortex.vercel.app').trim().replace(/\/+$/, '');
     chrome.storage.local.set({ apiBaseUrl: cleanUrl });
     msg.style.color = '#38bdf8';
     msg.textContent = 'Testando conexão com o Cortex Backend...';
@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   openStudioBtn.addEventListener('click', () => {
-    const cleanUrl = (apiInput.value || 'http://localhost:3000').trim().replace(/\/+$/, '');
+    const cleanUrl = (apiInput.value || 'https://gameforge-cortex.vercel.app').trim().replace(/\/+$/, '');
     chrome.tabs.create({ url: cleanUrl });
   });
 });
