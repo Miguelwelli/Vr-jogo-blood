@@ -5,12 +5,15 @@
       "src": "api/index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": "{public/**,extension/**,src/**,server.js}",
+        "includeFiles": "{public/**,extension/**,claude-plugin/**,src/**,server.js}",
         "maxLambdaSize": "20mb"
       }
     }
   ],
   "routes": [
-    { "src": "/(.*)", "dest": "/api/index.js" }
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.js"
+    }
   ]
 }
