@@ -34,4 +34,4 @@ jobs:
           chmod +x "$RUNNER_TEMP/godot/godot"
           echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
       - name: Import and test real touch/mouse events
-        run: python3 tools/test_godot.py
+        run: python3 tools/test_godot.py --xvfb

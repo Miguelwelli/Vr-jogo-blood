@@ -1,7 +1,7 @@
 extends SceneTree
 ## Regression test: send real input events through Godot, not pressed.emit().
 ## Run after importing the project:
-## godot --headless --path GuilaTag --script res://tests/test_menu_input.gd
+## godot --path GuilaTag --rendering-method gl_compatibility --script res://tests/test_menu_input.gd
 
 var _failures: int = 0
 var _play_count: int = 0
@@ -30,6 +30,8 @@ func _run() -> void:
 		ProjectSettings.get_setting("input_devices/pointing/emulate_touch_from_mouse", false),
 		"desktop mouse still drives the touch controls"
 	)
+	# Window callbacks are absent in the headless display server.
+	# CI uses Xvfb with OpenGL software rendering instead.
 	root.size = Vector2i(1280, 720)
 	var game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)

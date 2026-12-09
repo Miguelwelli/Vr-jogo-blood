@@ -48,12 +48,14 @@ Com o Godot 4 no PATH, a partir da pasta que contém `GuilaTag/`:
 
 ```sh
 godot --headless --path GuilaTag --editor --import --quit
-godot --headless --path GuilaTag --script res://tests/test_menu_input.gd
+godot --path GuilaTag --rendering-method gl_compatibility --script res://tests/test_menu_input.gd
 ```
 
 No repositório, `python3 tools/test_godot.py` também executa os dois passos e
 reprova caso o Godot registre erros de script, mesmo se retornar código zero.
-O workflow do GitHub executa esse teste com o Godot 4.2.2.
+O teste de entrada usa uma janela real (no Linux sem monitor, use
+`python3 tools/test_godot.py --xvfb`). O workflow do GitHub usa Godot 4.2.2
+com Xvfb para testar a entrada sem depender de um celular conectado.
 
 ## Exportar para Android
 
