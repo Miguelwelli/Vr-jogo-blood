@@ -1,1 +1,83 @@
-# Vr-jogo-blood
+# 🧠 GameForge Cortex — Plugin Híbrido de Game Design & Engenharia Sênior (ChatGPT, Gemini & Claude)
+
+Quando pedimos para o **ChatGPT**, **Google Gemini** ou **Claude** criarem um jogo, eles normalmente cometem **4 erros clássicos**:
+1. **Saem codando sem pensar em Game Design:** não definem Core Loop de 30s, risco/recompensa, telegrafia de inimigos nem números reais de física.
+2. **Entregam protótipos rasos e "mortos" (sem Game Feel / Juice):** faltam hitstop, partículas direcionais, screen-shake suave, coyote time, recuo e áudio procedural/espacial.
+3. **Código Espaguete & Vícios de Performance:** misturam tudo num arquivo gigante, esquecem `deltaTime` (quebrando em 90Hz VR / 144Hz), alocam objetos dentro do loop de frame ou colocam `// TODO: implementar resto depois`.
+4. **Amnésia Progressiva:** na 3ª ou 4ª mensagem, ao pedir uma mecânica nova, eles apagam ou quebram coisas que já funcionavam.
+
+O **GameForge Cortex** resolve todos esses problemas funcionando como um **Córtex de Estúdio Sênior** acoplado às 3 IAs!
+
+---
+
+## 🏗️ Como o Plugin Funciona (Arquitetura Híbrida Completa)
+
+```text
+┌────────────────────────────────────────────────────────────────────────────┐
+│                        GAMEFORGE CORTEX v1.0                               │
+├───────────────────────┬──────────────────────────┬─────────────────────────┤
+│ 1. EXTENSÃO NAVEGADOR │ 2. SERVIDOR MCP OFICIAL  │ 3. BACKEND API + STUDIO │
+│ (Chrome / Edge / MV3) │ (Claude & Gemini Tools)  │ (Node.js / Vercel)      │
+│                       │                          │                         │
+│ • Botão flutuante em  │ • architect_game_        │ • Painel Web Interativo │
+│   chatgpt.com,        │   blueprint              │ • OpenAPI 3.1 p/        │
+│   claude.ai e         │ • compile_studio_prompt  │   ChatGPT GPT Actions   │
+│   gemini.google.com   │ • audit_game_code        │ • Memória Anti-Amnésia  │
+│ • Injeta Arquitetura  │ • manage_project_memory  │ • Auditor de Código     │
+│ • Audita blocos de    │                          │ • Download .zip da      │
+│   código direto na UI │ (STDIO local + HTTP /mcp)│   Extensão              │
+└───────────────────────┴──────────────────────────┴─────────────────────────┘
+```
+
+### Engines & Plataformas com Regras Sênior Nativas:
+- 🥽 **Web 3D & VR (`Three.js`, `WebXR`, `Babylon.js`)** — `setAnimationLoop`, conforto VR (`PlayerRig`, Snap Turn), Object Pooling zero-GC, hitboxes anatômicas.
+- 🕹️ **Web 2D (`HTML5 Canvas`, `Phaser 3`, `PixiJS`)** — Fixed/Clamped timestep, Coyote Time, Jump Buffer, colisão X/Y separada, WebAudio sintetizado.
+- 🎲 **Unity (`C#`)** — `ScriptableObjects`, `New Input System`, `ObjectPool<T>`, Event Channels (zero `GameObject.Find` no `Update`).
+- 🤖 **Godot 4.x (`GDScript 2.0 Tipado`)** — Composição de Nós (`HealthComponent`, `HitboxComponent`) e regra *"Call Down, Signal Up"*.
+- 🔥 **Unreal Engine 5 (`C++ / Blueprints`)** — `ActorComponents`, `Enhanced Input`, `PrimaryDataAssets`, controle estrito de Tick.
+- 🧱 **Roblox Studio (`Luau --!strict`)** — Arquitetura Server-Authoritative (anti-exploit) com predição visual no cliente + limpeza `Trove`.
+
+---
+
+## 🚀 Como Rodar Agora
+
+```bash
+# Subir o Estúdio Web + API + MCP HTTP + OpenAPI (zero dependências externas!)
+npm start
+
+# Rodar a suíte de validação automatizada
+npm test
+
+# Gerar o pacote .zip da Extensão Chrome/Edge via terminal (opcional, o site também baixa!)
+npm run pack:extension
+```
+
+Acesse **`http://localhost:3000`** para usar o **Estúdio Web**, baixar a extensão `.zip` e testar o **Auditor de Código**.
+
+---
+
+## 🔌 Como Conectar nos 3 Modelos
+
+### 1. Extensão Chrome / Edge / Brave (Funciona no ChatGPT, Gemini e Claude ao mesmo tempo!)
+1. Baixe o `.zip` no topo do painel Web (ou use diretamente a pasta `extension/` deste repositório).
+2. Abra `chrome://extensions` no navegador e ative **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** e selecione a pasta `extension/`.
+4. Abra `chatgpt.com`, `claude.ai` ou `gemini.google.com` e clique no botão flutuante **🎮 Cortex Estúdio** no canto inferior direito!
+
+### 2. Servidor MCP Nativo (Claude Desktop / Claude Code / Gemini CLI / Cursor)
+Adicione ao seu `claude_desktop_config.json` ou `~/.gemini/settings.json`:
+```json
+{
+  "mcpServers": {
+    "gameforge-cortex": {
+      "command": "node",
+      "args": ["/CAMINHO/COMPLETO/Vr-jogo-blood/src/mcp/mcp-server.js"]
+    }
+  }
+}
+```
+
+### 3. ChatGPT Custom GPT (GPT Actions via OpenAPI)
+1. Faça deploy deste repositório na **Vercel** (já configurado com `vercel.json` e `api/index.js`).
+2. Ao criar/editar um Custom GPT no ChatGPT, vá em **Actions → Import from URL** e informe:
+   `https://SEU-DOMINIO.vercel.app/openapi.json`

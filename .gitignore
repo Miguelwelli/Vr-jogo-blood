@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.next/
+.vercel/
+.cortex-data/
+.env
+.env.*
+!.env.example
+*.zip
+*.log
+.DS_Store

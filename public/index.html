@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameForge Cortex — Plugin Híbrido p/ ChatGPT, Gemini & Claude</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">🧠</div>
+      <div>
+        <div class="brand-title">GameForge Cortex <span class="version-pill">v1.0 Híbrido</span></div>
+        <div class="brand-sub">Plugin de Decisão, Arquitetura & Game Feel para ChatGPT, Gemini e Claude</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <a href="/api/extension.zip" class="btn btn-outline" download="gameforge-cortex-extension.zip">
+        📦 Baixar Extensão Chrome/Edge (.zip)
+      </a>
+      <a href="/openapi.json" target="_blank" class="btn btn-ghost">
+        🔌 OpenAPI (GPT Actions)
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero explicativo de como o plugin muda o cérebro das 3 IAs -->
+    <section class="hero-card">
+      <div class="hero-left">
+        <h1>Faça ChatGPT, Gemini e Claude pensarem como um <span class="grad-text">Estúdio Sênior de Jogos</span></h1>
+        <p>
+          Chega de jogos rasos sem física, quadrados mudos e código espaguete que quebra na 3ª mensagem.
+          O <strong>GameForge Cortex</strong> atua em <strong>4 camadas integradas</strong>:
+          <strong>(1) Extensão de Navegador</strong> injetada direto no chat das 3 IAs,
+          <strong>(2) Servidor MCP</strong> para o Claude/Gemini,
+          <strong>(3) OpenAPI Actions</strong> para o ChatGPT e
+          <strong>(4) Memória Anti-Amnésia + Auditor de Código</strong>.
+        </p>
+        <div class="ai-pills">
+          <span class="ai-pill chatgpt">🟢 ChatGPT (Extensão + GPT Actions)</span>
+          <span class="ai-pill gemini">🔵 Google Gemini (Extensão + MCP/Tools)</span>
+          <span class="ai-pill claude">🟠 Claude (Extensão + MCP Nativo)</span>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box">
+          <span class="stat-num">6</span>
+          <span class="stat-label">Stacks/Engines com Regras Sênior (WebXR/VR, 2D, Unity, Godot, UE5, Roblox)</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num">3 Slices</span>
+          <span class="stat-label">Construção em Marcos Jogáveis (Zero <code>// TODO</code> preguiçoso)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abas de Navegação -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="tab-studio">🚀 1. Arquiteto & Compilador de Decisões</button>
+      <button class="tab" data-tab="tab-memory">🔒 2. Memória Anti-Amnésia (Projetos)</button>
+      <button class="tab" data-tab="tab-auditor">🛡️ 3. Auditor de Código & Game Feel</button>
+      <button class="tab" data-tab="tab-install">🔌 4. Instalar no ChatGPT, Gemini e Claude</button>
+    </nav>
+
+    <!-- ABA 1: ARQUITETO & COMPILADOR -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>🎮 Configurar Decisão do Jogo</h2>
+          <p class="muted">Escreva sua ideia do seu jeito natural. O Cortex calcula os pilares, parâmetros físicos, arquitetura de arquivos e compila a diretiva sob medida para a IA escolhida.</p>
+
+          <div class="presets-bar">
+            <span class="presets-label">Exemplos rápidos:</span>
+            <button type="button" class="chip-btn" data-preset="vr_blood">🥽 VR Combate Visceral (Blood Arena)</button>
+            <button type="button" class="chip-btn" data-preset="fps_arena">🔫 FPS Rápido estilo ULTRAKILL/DOOM</button>
+            <button type="button" class="chip-btn" data-preset="metroidvania">⚔️ Action Platformer 2D (Hollow/Celeste)</button>
+            <button type="button" class="chip-btn" data-preset="unity_roguelike">🎲 Roguelike 3D na Unity C#</button>
+          </div>
+
+          <label class="field-label" for="studioRequest">O que você quer que a IA construa agora?</label>
+          <textarea id="studioRequest" rows="4" placeholder="Ex: Quero criar um jogo 3D/VR de arena sombria onde luto com katana e revólver contra ondas de inimigos que desviam e bloqueiam, com física de impacto pesada, hitstop, sangue direcional e som visceral..."></textarea>
+
+          <div class="form-row">
+            <div>
+              <label class="field-label" for="studioTargetAI">Qual IA vai receber?</label>
+              <select id="studioTargetAI">
+                <option value="claude">🟠 Claude (Sonnet / Opus)</option>
+                <option value="chatgpt">🟢 ChatGPT (GPT-4o / o3 / GPT-5)</option>
+                <option value="gemini">🔵 Google Gemini (Pro / Flash)</option>
+                <option value="universal">🌐 Universal (Qualquer IA)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="studioEngine">Engine / Tecnologia</label>
+              <select id="studioEngine">
+                <option value="auto">✨ Auto-Detectar Melhor Arquitetura</option>
+                <option value="web_3d_vr">🥽 Web 3D / VR (Three.js / WebXR)</option>
+                <option value="web_2d">🕹️ Web 2D (HTML5 Canvas / Phaser)</option>
+                <option value="unity">🎲 Unity (C# + ScriptableObjects)</option>
+                <option value="godot">🤖 Godot 4.x (GDScript Tipado)</option>
+                <option value="unreal">🔥 Unreal Engine 5 (C++ / BP)</option>
+                <option value="roblox">🧱 Roblox Studio (Luau Strict)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label class="field-label" for="studioGenre">Playbook de Game Design</label>
+              <select id="studioGenre">
+                <option value="auto">✨ Auto-Detectar pelo Conceito</option>
+                <option value="action_combat_vr">⚔️ Combate Visceral / VR / Slasher</option>
+                <option value="fps_tps_shooter">🔫 FPS / TPS Shooter</option>
+                <option value="platformer_metroidvania">🏃 Plataforma / Metroidvania</option>
+                <option value="roguelike_survivor">🔥 Roguelike / Bullet Heaven</option>
+                <option value="strategy_sim_puzzle">♟️ Estratégia / Deckbuilder / Tático</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="studioMode">Modo de Trabalho</label>
+              <select id="studioMode">
+                <option value="architect_and_build">🚀 Planejar Decisões + Codar Slice</option>
+                <option value="plan_only">📐 Só Planejar GDD Técnico (Sem Código)</option>
+                <option value="extend_feature">🧩 Adicionar Mecânica s/ Quebrar Nada</option>
+                <option value="refactor_fix">🔧 Corrigir Física / Elevar Game Feel</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label class="field-label" for="studioSlice">Vertical Slice Atual</label>
+              <select id="studioSlice">
+                <option value="slice_1_toy">Slice 1 — Controles, Física & "Brinquedo"</option>
+                <option value="slice_2_combat_ai">Slice 2 — IA Inimiga, Telegrafia & Defesa</option>
+                <option value="slice_3_progression_polish">Slice 3 — Ondas, Upgrades, HUD & Polimento</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="studioProject">Vincular à Memória do Projeto</label>
+              <select id="studioProject">
+                <option value="">(Sem projeto vinculado)</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btnGenerateStudio" class="btn btn-primary btn-full">
+            ⚡ Gerar Arquitetura de Decisão + Prompt Sênior
+          </button>
+        </div>
+
+        <!-- Coluna Direita: Resultado -->
+        <div class="card output-card">
+          <div class="output-header">
+            <h2>🧠 Decisões do Cortex & Diretiva Pronta</h2>
+            <button id="btnCopyCompiled" class="btn btn-secondary btn-sm">📋 Copiar Diretiva p/ IA</button>
+          </div>
+
+          <div id="blueprintSummary" class="blueprint-summary">
+            <div class="empty-hint">Clique em <strong>Gerar Arquitetura de Decisão</strong> (ou escolha um exemplo rápido) para ver como o Cortex transforma um pedido comum em engenharia de estúdio.</div>
+          </div>
+
+          <label class="field-label" for="compiledPromptOutput" style="margin-top:12px;">Diretiva Completa Injetável (ChatGPT / Gemini / Claude):</label>
+          <textarea id="compiledPromptOutput" rows="12" readonly placeholder="A diretiva estruturada aparecerá aqui..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: MEMÓRIA ANTI-AMNÉSIA -->
+    <section id="tab-memory" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>➕ Criar Novo Projeto na Memória Cortex</h2>
+          <p class="muted">Quando o jogo cresce, as IAs costumam esquecer arquivos ou apagar funções prontas. Salve seu projeto aqui e trave os módulos que já funcionam!</p>
+
+          <label class="field-label" for="newProjName">Nome do Jogo</label>
+          <input id="newProjName" type="text" placeholder="Ex: VR Blood Gladiator" />
+
+          <label class="field-label" for="newProjConcept">Visão Principal & Regras do Jogo</label>
+          <textarea id="newProjConcept" rows="3" placeholder="Descreva o coração do jogo..."></textarea>
+
+          <div class="form-row">
+            <div>
+              <label class="field-label" for="newProjEngine">Engine</label>
+              <select id="newProjEngine">
+                <option value="web_3d_vr">Web 3D / VR (Three.js / WebXR)</option>
+                <option value="web_2d">Web 2D (Canvas / Phaser)</option>
+                <option value="unity">Unity (C#)</option>
+                <option value="godot">Godot 4</option>
+                <option value="unreal">Unreal Engine 5</option>
+                <option value="roblox">Roblox (Luau)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="newProjGenre">Gênero</label>
+              <select id="newProjGenre">
+                <option value="action_combat_vr">Combate Visceral / VR</option>
+                <option value="fps_tps_shooter">FPS / TPS Shooter</option>
+                <option value="platformer_metroidvania">Plataforma / Metroidvania</option>
+                <option value="roguelike_survivor">Roguelike / Hordas</option>
+                <option value="strategy_sim_puzzle">Estratégia / Tático</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btnCreateProject" class="btn btn-primary btn-full">💾 Criar Projeto Persistente</button>
+
+          <hr class="sep" />
+
+          <h3>🔒 Travar Módulo Pronto no Projeto Selecionado</h3>
+          <label class="field-label" for="lockModuleName">Arquivo / Sistema Validado</label>
+          <input id="lockModuleName" type="text" placeholder="Ex: src/combat/SwordPhysics.js" />
+          <label class="field-label" for="lockModuleSummary">Contrato que a IA NÃO pode quebrar</label>
+          <input id="lockModuleSummary" type="text" placeholder="Ex: Calcula velocidade de corte > 1.8m/s e emite evento 'hit:enemy' no EventBus" />
+          <button id="btnLockModule" class="btn btn-secondary btn-full">🔒 Travar Módulo na Memória</button>
+        </div>
+
+        <div class="card">
+          <h2>📂 Projetos Salvos & Contratos Travados</h2>
+          <div id="projectsListContainer" class="projects-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: AUDITOR DE CÓDIGO -->
+    <section id="tab-auditor" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>🛡️ Auditor Anti-Preguiça & Game Feel</h2>
+          <p class="muted">Cole aqui qualquer script que o ChatGPT, Gemini ou Claude gerou (ou use o botão direto na Extensão!). O Cortex caça bugs físicos, ausência de <code>deltaTime</code>, travamentos de memória e falta de impacto/áudio.</p>
+
+          <div class="presets-bar">
+            <span class="presets-label">Testar auditor com:</span>
+            <button type="button" class="chip-btn" id="btnSampleBadCode">❌ Código Ruim Típico de IA</button>
+            <button type="button" class="chip-btn" id="btnSampleGoodCode">✅ Código Sênior com Juice</button>
+          </div>
+
+          <textarea id="auditCodeInput" rows="13" placeholder="Cole aqui o código JS / TS / C# / GDScript / Luau gerado pela IA..."></textarea>
+
+          <button id="btnRunAudit" class="btn btn-primary btn-full" style="margin-top:10px;">
+            🔍 Auditar Qualidade do Jogo & Gerar Correção
+          </button>
+        </div>
+
+        <div class="card">
+          <h2>📊 Diagnóstico de Engenharia & Prompt de Reparo</h2>
+          <div id="auditResultContainer">
+            <div class="empty-hint">Cole um código à esquerda ou clique em um dos botões de exemplo acima para ver a auditoria em ação.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: GUIA DE INSTALAÇÃO HÍBRIDA -->
+    <section id="tab-install" class="tab-panel">
+      <div class="install-grid">
+        <div class="card">
+          <div class="step-tag">PARTE 1 — FUNCIONA NOS 3 AO MESMO TEMPO</div>
+          <h2>🧩 Extensão de Navegador (ChatGPT + Gemini + Claude)</h2>
+          <ol class="steps-list">
+            <li>Clique no botão <strong>"📦 Baixar Extensão Chrome/Edge (.zip)"</strong> no topo desta página e extraia a pasta (ou use a pasta <code>extension/</code> deste repositório).</li>
+            <li>No Chrome, Brave ou Edge, abra <code>chrome://extensions</code> e ative a chave <strong>Modo do desenvolvedor</strong> (canto superior direito).</li>
+            <li>Clique em <strong>Carregar sem compactação (Load unpacked)</strong> e selecione a pasta <code>extension</code>.</li>
+            <li>Abra <strong>chatgpt.com</strong>, <strong>gemini.google.com</strong> ou <strong>claude.ai</strong>: um botão flutuante <strong>🎮 Cortex Estúdio</strong> aparecerá no canto inferior direito pronto para injetar arquitetura e auditar códigos com 1 clique!</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <div class="step-tag">PARTE 2 — FERRAMENTAS NATIVAS (MCP)</div>
+          <h2>🟠 Claude (Desktop / Claude Code) & 🔵 Gemini CLI</h2>
+          <p class="muted">Com o MCP ativo, a própria IA consulta sozinha as ferramentas <code>architect_game_blueprint</code>, <code>audit_game_code</code> e <code>manage_project_memory</code> antes de programar!</p>
+          <p class="field-label">Adicione no seu <code>claude_desktop_config.json</code> ou <code>~/.gemini/settings.json</code>:</p>
+          <pre class="code-box" id="mcpConfigSnippet">{
+  "mcpServers": {
+    "gameforge-cortex": {
+      "command": "node",
+      "args": ["/CAMINHO/PARA/Vr-jogo-blood/src/mcp/mcp-server.js"]
+    }
+  }
+}</pre>
+          <p class="muted" style="margin-top:8px;">Também disponível via HTTP JSON-RPC neste servidor no endpoint: <code id="liveMcpEndpoint">/mcp</code></p>
+        </div>
+
+        <div class="card">
+          <div class="step-tag">PARTE 3 — CHATGPT CUSTOM GPT ACTIONS</div>
+          <h2>🟢 Conectar como Action Oficial no ChatGPT</h2>
+          <ol class="steps-list">
+            <li>Publique este projeto na <strong>Vercel</strong> (já está 100% configurado com <code>vercel.json</code>!).</li>
+            <li>No ChatGPT, vá em <strong>Meus GPTs → Criar um GPT → Configurar → Criar nova Ação (Actions)</strong>.</li>
+            <li>Clique em <strong>Importar de URL</strong> e cole: <code id="liveOpenApiUrl">/openapi.json</code></li>
+            <li>Pronto! Seu GPT terá acesso direto às rotas <code>architectGameBlueprint</code>, <code>auditGameCode</code> e à Memória Anti-Amnésia.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

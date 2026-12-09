@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "GameForge Cortex — AI Game Studio Plugin (ChatGPT, Gemini & Claude)",
+  "short_name": "GameForge Cortex",
+  "version": "1.0.0",
+  "description": "Faz ChatGPT, Gemini e Claude pensarem e tomarem decisões como um Estúdio Sênior de Jogos: Arquitetura, Física, Game Feel (Juice), Memória Anti-Amnésia e Auditoria de Código.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "http://localhost:*/*",
+    "https://*.vercel.app/*",
+    "https://*.e2b.app/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "GameForge Cortex — Configurar Plugin",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "css": [
+        "content-styles.css"
+      ],
+      "js": [
+        "local-cortex-fallback.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

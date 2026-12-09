@@ -1,0 +1,237 @@
+/**
+ * GameForge Cortex — Servidor Unificado (Web Studio + REST API + MCP HTTP + OpenAPI + ZIP Extension)
+ * Zero dependências externas pesadas: roda instantaneamente com `node server.js` e também na Vercel!
+ */
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const {
+  ENGINES,
+  GENRE_PLAYBOOKS,
+  buildArchitectureBlueprint,
+  compilePromptForModel,
+  reviewGeneratedGameCode,
+  listProjects,
+  getProjectById,
+  createProject,
+  updateProjectMemory
+} = require('./src/core/cortex-engine');
+
+const { handleMcpJsonRpc, MCP_TOOLS } = require('./src/mcp/mcp-server');
+const { buildOpenApiSpec } = require('./src/core/openapi-spec');
+const { createZipBufferFromDirectory } = require('./src/core/zip-builder');
+
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const EXTENSION_DIR = path.join(__dirname, 'extension');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml'
+};
+
+function setCorsAndPreviewHeaders(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Mcp-Session-Id');
+  // Permite embedding em iframes do Live Preview sem bloqueio X-Frame-Options
+}
+
+function sendJson(res, statusCode, data) {
+  setCorsAndPreviewHeaders(res);
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data, null, 2));
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    // Caso Vercel já tenha feito parse em req.body
+    if (req.body && typeof req.body === 'object') {
+      resolve(req.body);
+      return;
+    }
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 2 * 1024 * 1024) {
+        reject(new Error('Payload muito grande'));
+      }
+    });
+    req.on('end', () => {
+      if (!raw.trim()) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(raw));
+      } catch (e) {
+        reject(new Error('JSON inválido: ' + e.message));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function getBaseUrlFromReq(req) {
+  const proto = req.headers['x-forwarded-proto'] || 'http';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000';
+  return `${proto}://${host}`;
+}
+
+async function requestHandler(req, res) {
+  setCorsAndPreviewHeaders(res);
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const parsedUrl = new URL(req.url || '/', 'http://localhost');
+  const pathname = parsedUrl.pathname;
+
+  try {
+    // 1. Health & Info
+    if (pathname === '/api/health' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        service: 'gameforge-cortex',
+        version: '1.0.0',
+        supportedAIs: ['chatgpt', 'gemini', 'claude'],
+        mcpToolsCount: MCP_TOOLS.length,
+        enginesCount: Object.keys(ENGINES).length
+      });
+    }
+
+    // 2. Catálogo de Engines e Playbooks
+    if (pathname === '/api/catalog' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        engines: ENGINES,
+        genres: GENRE_PLAYBOOKS
+      });
+    }
+
+    // 3. OpenAPI 3.1 dinâmico para ChatGPT Custom GPT Actions & Gemini Extensions
+    if (pathname === '/openapi.json' && req.method === 'GET') {
+      const baseUrl = getBaseUrlFromReq(req);
+      return sendJson(res, 200, buildOpenApiSpec(baseUrl));
+    }
+
+    // 4. Download direto do pacote ZIP da Extensão Chrome/Edge
+    if (pathname === '/api/extension.zip' && req.method === 'GET') {
+      const zipBuf = createZipBufferFromDirectory(EXTENSION_DIR);
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="gameforge-cortex-extension.zip"',
+        'Content-Length': zipBuf.length
+      });
+      res.end(zipBuf);
+      return;
+    }
+
+    // 5. Endpoint Arquiteto de Jogo
+    if (pathname === '/api/architect' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const blueprint = buildArchitectureBlueprint(body);
+      return sendJson(res, 200, blueprint);
+    }
+
+    // 6. Endpoint Compilador de Diretiva Sênior (usado pela Extensão e pelo Web Studio)
+    if (pathname === '/api/compile-prompt' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const compiled = compilePromptForModel(body);
+      return sendJson(res, 200, compiled);
+    }
+
+    // 7. Endpoint Auditor de Código & Game Feel
+    if (pathname === '/api/audit-code' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const audit = reviewGeneratedGameCode(body);
+      return sendJson(res, 200, audit);
+    }
+
+    // 8. Endpoints de Memória Anti-Amnésia (Projetos)
+    if (pathname === '/api/projects' && req.method === 'GET') {
+      return sendJson(res, 200, listProjects());
+    }
+
+    if (pathname === '/api/projects' && req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const created = createProject(body);
+      return sendJson(res, 201, created);
+    }
+
+    const memoryMatch = pathname.match(/^\/api\/projects\/([^/]+)\/memory$/);
+    if (memoryMatch && req.method === 'POST') {
+      const projectId = decodeURIComponent(memoryMatch[1]);
+      const body = await readJsonBody(req);
+      const updated = updateProjectMemory(projectId, body);
+      if (!updated) {
+        return sendJson(res, 404, { error: 'Projeto não encontrado' });
+      }
+      return sendJson(res, 200, updated);
+    }
+
+    const singleProjMatch = pathname.match(/^\/api\/projects\/([^/]+)$/);
+    if (singleProjMatch && req.method === 'GET') {
+      const project = getProjectById(decodeURIComponent(singleProjMatch[1]));
+      if (!project) return sendJson(res, 404, { error: 'Projeto não encontrado' });
+      return sendJson(res, 200, project);
+    }
+
+    // 9. Endpoint MCP sobre HTTP (JSON-RPC 2.0 Streamable HTTP)
+    if (pathname === '/mcp') {
+      if (req.method === 'GET') {
+        return sendJson(res, 200, {
+          protocol: 'MCP JSON-RPC 2.0 over HTTP',
+          server: 'gameforge-cortex-mcp',
+          tools: MCP_TOOLS.map((t) => ({ name: t.name, description: t.description }))
+        });
+      }
+      if (req.method === 'POST') {
+        const rpcReq = await readJsonBody(req);
+        const rpcRes = await handleMcpJsonRpc(rpcReq);
+        if (!rpcRes) {
+          res.writeHead(202);
+          res.end();
+          return;
+        }
+        return sendJson(res, 200, rpcRes);
+      }
+    }
+
+    // 10. Arquivos Estáticos do Estúdio Web (`public/`)
+    const safeRel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const candidatePath = path.normalize(path.join(PUBLIC_DIR, safeRel));
+
+    if (candidatePath.startsWith(PUBLIC_DIR) && fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
+      const ext = path.extname(candidatePath).toLowerCase();
+      const mime = MIME_TYPES[ext] || 'application/octet-stream';
+      const content = fs.readFileSync(candidatePath);
+      res.writeHead(200, { 'Content-Type': mime });
+      res.end(content);
+      return;
+    }
+
+    return sendJson(res, 404, { error: `Rota não encontrada: ${pathname}` });
+  } catch (err) {
+    return sendJson(res, 500, { error: err.message || 'Erro interno no servidor Cortex' });
+  }
+}
+
+// Se executado diretamente (`node server.js`), sobe na porta 0.0.0.0:3000 (ou PORT)
+if (require.main === module) {
+  const PORT = Number(process.env.PORT) || 3000;
+  const HOST = process.env.HOST || '0.0.0.0';
+  const server = http.createServer(requestHandler);
+  server.listen(PORT, HOST, () => {
+    console.log(`🧠 GameForge Cortex rodando em http://${HOST}:${PORT}`);
+  });
+}
+
+module.exports = requestHandler;

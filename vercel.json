@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/", "destination": "/api/index.js" },
+    { "source": "/styles.css", "destination": "/api/index.js" },
+    { "source": "/app.js", "destination": "/api/index.js" },
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/mcp", "destination": "/api/index.js" },
+    { "source": "/openapi.json", "destination": "/api/index.js" }
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{public/**,extension/**,src/**,server.js}"
+    }
+  }
+}

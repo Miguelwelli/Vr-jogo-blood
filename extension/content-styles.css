@@ -1,0 +1,220 @@
+/* GameForge Cortex — Estilos isolados para não conflitar com ChatGPT, Gemini e Claude */
+
+#gf-cortex-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 92px;
+  z-index: 2147483640;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  background: linear-gradient(135deg, #13111c 0%, #1e1630 100%);
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(244, 63, 94, 0.25);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  user-select: none;
+}
+
+#gf-cortex-fab:hover {
+  transform: translateY(-2px) scale(1.02);
+  border-color: #fb7185;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(244, 63, 94, 0.42);
+}
+
+#gf-cortex-fab .gf-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f43f5e;
+  box-shadow: 0 0 10px #f43f5e;
+}
+
+#gf-cortex-drawer {
+  position: fixed;
+  top: 64px;
+  right: 20px;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 96px);
+  z-index: 2147483645;
+  display: none;
+  flex-direction: column;
+  background: #0f0d17;
+  color: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(244, 63, 94, 0.18);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  overflow: hidden;
+}
+
+#gf-cortex-drawer.gf-open {
+  display: flex;
+}
+
+.gf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.18), rgba(139, 92, 246, 0.15));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.gf-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gf-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gf-subtitle {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.gf-close-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border: none;
+  color: #e2e8f0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.gf-close-btn:hover {
+  background: rgba(244, 63, 94, 0.25);
+  color: #fff;
+}
+
+.gf-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 12.5px;
+}
+
+.gf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gf-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.gf-select,
+.gf-textarea,
+.gf-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #181524;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+}
+
+.gf-select:focus,
+.gf-textarea:focus,
+.gf-input:focus {
+  border-color: #f43f5e;
+}
+
+.gf-textarea {
+  min-height: 68px;
+  resize: vertical;
+}
+
+.gf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gf-btn-primary {
+  background: linear-gradient(135deg, #e11d48, #9333ea);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.gf-btn-primary:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+
+.gf-btn-secondary {
+  background: #1e1b2e;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gf-btn-secondary:hover {
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.gf-status-box {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  display: none;
+}
+
+.gf-status-box.gf-visible {
+  display: block;
+}
+
+.gf-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "gameforge-cortex",
+  "version": "1.0.0",
+  "description": "Plugin Híbrido (Extensão Chrome/Edge + Backend API + Servidor MCP + Estúdio Web) que faz ChatGPT, Gemini e Claude pensarem e tomarem decisões como um Estúdio Sênior de Jogos.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "pack:extension": "node scripts/pack-extension.js",
+    "test": "node scripts/smoke-test.js"
+  },
+  "keywords": [
+    "gamedev",
+    "ai-plugin",
+    "chatgpt",
+    "gemini",
+    "claude",
+    "mcp",
+    "chrome-extension",
+    "game-design",
+    "unity",
+    "godot",
+    "webxr",
+    "threejs"
+  ],
+  "license": "MIT"
+}
