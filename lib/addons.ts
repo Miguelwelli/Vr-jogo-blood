@@ -1,5 +1,6 @@
 import type {
   AddonManifest,
+  CatalogSource,
   CatalogDef,
   CatalogRow,
   InstalledAddon,
@@ -574,34 +575,49 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
     // Um addon com manifesto estranho nunca deve derrubar a página inicial.
   }
 
-  // Prateleiras de anime: catálogos do tipo `anime` (Anime Kitsu e afins) viram
-  // séries na interface, mas continuam pedindo /catalog/anime/… ao addon.
-  try {
-    for (const addon of enabled) {
-      const catalogs = (addon.manifest?.catalogs ?? []).filter(
-        (catalog) =>
-          catalog.type === 'anime' &&
-          !catalog.extraRequired?.length &&
-          !catalog.extra?.some((extra) => extra.isRequired),
-      )
-      let added = 0
-      for (const catalog of catalogs) {
-        const key = `toon-${addonHost(addon.url)}-${catalog.id}`
-        if (rows.some((row) => row.key === key)) continue
-        rows.push({
-          key,
-          title: catalog.name?.trim() || addonLabel(addon),
-          subtitle: 'Animes, OVAs e temporadas',
-          addon: addon.url,
-          type: 'series',
-          apiType: 'anime',
-          catalogId: catalog.id,
-        })
-        if (++added >= 3) break
-      }
-    }
-  } catch {
-    // Manifesto de anime malformado não pode quebrar a home.
+  // Uma única prateleira de desenhos e animes: anime (Kitsu) + animação da
+  // Cinemeta. O usuário pediu menos seções, então tudo vive numa linha só.
+  const animeAddon = enabled.find((addon) =>
+    (addon.manifest?.catalogs ?? []).some((catalog) => catalog.type === 'anime'),
+  )
+  const animeCatalog = (animeAddon?.manifest?.catalogs ?? []).find(
+    (catalog) =>
+      catalog.type === 'anime' &&
+      !catalog.extraRequired?.length &&
+      !catalog.extra?.some((extra) => extra.isRequired),
+  )
+  const coreForToons = enabled.find(
+    (addon) => addon.lang !== 'pt' && hasCatalog(addon, 'movie', 'top'),
+  )
+  const toonSources: CatalogSource[] = []
+  if (animeAddon && animeCatalog) {
+    toonSources.push({
+      addon: animeAddon.url,
+      type: 'series',
+      apiType: 'anime',
+      catalogId: animeCatalog.id,
+    })
+  }
+  if (coreForToons) {
+    toonSources.push({
+      addon: coreForToons.url,
+      type: 'movie',
+      catalogId: 'top',
+      genre: 'Animation',
+    })
+  }
+  if (toonSources.length) {
+    const [first] = toonSources
+    rows.push({
+      key: 'toons-all',
+      title: 'Animes e desenhos',
+      subtitle: 'Anime, desenho animado e filmes de animação',
+      addon: first.addon,
+      type: first.type,
+      apiType: first.apiType,
+      catalogId: first.catalogId,
+      sources: toonSources,
+    })
   }
 
   if (!core) return rows
@@ -658,18 +674,6 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
         genre: item.genre,
       })
     }
-  }
-
-  if (movieTop) {
-    rows.push({
-      key: 'toons',
-      title: 'Desenhos animados',
-      subtitle: 'Animação para todas as idades',
-      addon: url,
-      type: 'movie',
-      catalogId: 'top',
-      genre: 'Animation',
-    })
   }
 
   const currentYear = String(new Date().getFullYear())

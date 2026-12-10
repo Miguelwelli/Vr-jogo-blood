@@ -9,7 +9,7 @@ import { useStore } from '@/lib/store'
 import { fetchCatalog, filterForProfile } from '@/lib/addons'
 import { useAsync } from '@/lib/hooks'
 import { cn, genrePt, genresOf, ratingOf, yearOf } from '@/lib/utils'
-import type { CatalogRow, MetaPreview, ProgressItem } from '@/lib/types'
+import type { CatalogRow, CatalogSource, MetaPreview, ProgressItem } from '@/lib/types'
 
 const TYPE_LABEL: Record<string, string> = { movie: 'Filme', series: 'Série' }
 
@@ -258,17 +258,55 @@ function exploreHref(row: CatalogRow): string {
 }
 
 export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boolean }) {
-  const state = useAsync(
-    () =>
-      fetchCatalog({
-        addonUrl: row.addon,
-        type: row.type,
-        apiType: row.apiType,
-        catalogId: row.catalogId,
-        genre: row.genre,
-      }),
-    [row.addon, row.type, row.apiType, row.catalogId, row.genre],
+  // Algumas prateleiras juntam mais de um catálogo (animes + desenhos).
+  const sourcesKey = JSON.stringify(
+    row.sources?.length
+      ? row.sources
+      : [
+          {
+            addon: row.addon,
+            type: row.type,
+            apiType: row.apiType,
+            catalogId: row.catalogId,
+            genre: row.genre,
+          },
+        ],
   )
+
+  const state = useAsync(async () => {
+    const sources = JSON.parse(sourcesKey) as CatalogSource[]
+    if (sources.length === 1) {
+      const [only] = sources
+      return fetchCatalog({
+        addonUrl: only.addon,
+        type: only.type,
+        apiType: only.apiType,
+        catalogId: only.catalogId,
+        genre: only.genre,
+      }).catch(() => [])
+    }
+    const lists = await Promise.all(
+      sources.map((source) =>
+        fetchCatalog({
+          addonUrl: source.addon,
+          type: source.type,
+          apiType: source.apiType,
+          catalogId: source.catalogId,
+          genre: source.genre,
+        }).catch(() => [] as MetaPreview[]),
+      ),
+    )
+    // Alterna entre as fontes: a prateleira mostra anime e desenho lado a lado.
+    const merged: MetaPreview[] = []
+    const longest = Math.max(0, ...lists.map((list) => list.length))
+    for (let index = 0; index < longest; index += 1) {
+      for (const list of lists) {
+        const item = list[index]
+        if (item) merged.push(item)
+      }
+    }
+    return merged
+  }, [sourcesKey])
 
   const filtered = filterForProfile(state.data ?? [], kids)
   // Prateleiras numeradas são um Top 10 de verdade: nada de numeral 11+.

@@ -230,6 +230,27 @@ export function isPromoStream(stream: {
 }
 
 /** Link externo de verdade (ex.: "onde assistir" do WatchHub). */
+/** Fonte cujo único destino é o site do próprio addon (configuração/painel). */
+export function isOwnAddonSiteStream(
+  stream: { externalUrl?: string; url?: string },
+  addonUrl: string,
+): boolean {
+  const target = stream.externalUrl ?? stream.url
+  if (!target) return false
+  try {
+    const addonHost = new URL(addonUrl).hostname.replace(/^www\./, '')
+    const targetHost = new URL(target).hostname.replace(/^www\./, '')
+    if (!addonHost || !targetHost) return false
+    return (
+      targetHost === addonHost ||
+      targetHost.endsWith(`.${addonHost}`) ||
+      addonHost.endsWith(`.${targetHost}`)
+    )
+  } catch {
+    return false
+  }
+}
+
 export function isExternalOnlyStream(stream: {
   url?: string
   infoHash?: string

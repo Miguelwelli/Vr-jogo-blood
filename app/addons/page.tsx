@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Check,
   Download,
-  ExternalLink,
   Layers,
   Link2,
   Loader2,
@@ -268,15 +267,23 @@ export default function AddonsPage() {
                   </div>
 
                   <div className="flex items-center gap-1.5 self-end sm:self-start">
-                    <a
-                      href={`${addon.url}/manifest.json`}
-                      target="_blank"
-                      rel="noreferrer"
+                    {/* Nada de mandar o usuário para o site do addon: copiamos a URL. */}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const manifestUrl = `${addon.url}/manifest.json`
+                        try {
+                          await navigator.clipboard.writeText(manifestUrl)
+                          push({ title: 'URL do manifest copiada', description: manifestUrl })
+                        } catch {
+                          push({ title: 'Não foi possível copiar', description: manifestUrl })
+                        }
+                      }}
                       className="flex size-8 items-center justify-center rounded-full text-ink-ghost transition hover:bg-white/[0.06] hover:text-ink"
-                      aria-label={`Abrir manifest de ${name}`}
+                      aria-label={`Copiar URL do manifest de ${name}`}
                     >
-                      <ExternalLink size={13} />
-                    </a>
+                      <Link2 size={13} />
+                    </button>
                     <button
                       type="button"
                       disabled={addon.required}

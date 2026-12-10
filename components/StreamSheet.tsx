@@ -29,6 +29,7 @@ import { isPortugueseStream, ptTagFor, ptWeight } from '@/lib/ptbr'
 import {
   copyText,
   isExternalOnlyStream,
+  isOwnAddonSiteStream,
   isPlayableStream,
   isPromoStream,
   isTorrentStream,
@@ -189,7 +190,12 @@ export function StreamSheet({
       (state.data ?? [])
         .map((group) => ({
           ...group,
-          streams: group.streams.filter((stream) => !isPromoStream(stream)),
+          // Fonte que só abre o site do próprio addon (painel, configuração,
+          // "instale no Stremio") não entra na lista: o Sessão não leva pra fora.
+          streams: group.streams.filter(
+            (stream) =>
+              !isPromoStream(stream) && !isOwnAddonSiteStream(stream, group.addonUrl),
+          ),
         }))
         .filter((group) => group.streams.length > 0),
     [state.data],
@@ -306,7 +312,11 @@ export function StreamSheet({
       return
     }
     if (stream.externalUrl) {
-      window.open(stream.externalUrl, '_blank', 'noopener,noreferrer')
+      push({
+        title: 'Fonte abre fora do app',
+        description:
+          'Esse addon só devolve um link para o site dele, sem vídeo HTTP/HLS. Tente outra fonte.',
+      })
       return
     }
     if (stream.ytId) {

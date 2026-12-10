@@ -172,6 +172,15 @@ export interface Toast {
   tone?: 'default' | 'success' | 'error'
 }
 
+/** Uma fonte de catálogo (addon + tipo + id) usada para montar uma prateleira. */
+export interface CatalogSource {
+  addon: string
+  type: MediaType
+  apiType?: string
+  catalogId: string
+  genre?: string
+}
+
 export interface CatalogRow {
   key: string
   title: string
@@ -183,4 +192,6 @@ export interface CatalogRow {
   catalogId: string
   genre?: string
   ranked?: boolean
+  /** Quando presente, a prateleira junta esses catálogos em vez de usar um só. */
+  sources?: CatalogSource[]
 }
