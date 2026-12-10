@@ -34,12 +34,14 @@ export const STREAMING_CATALOGS_PLUS_URL = 'https://scplus.duckdns.org'
 export const HDHUB_URL = 'https://hdhub.thevolecitor.qzz.io'
 export const VEYRA_URL = 'https://veyra.shardweb.app'
 export const FLIX_STREAMS_FREE_URL = 'https://free.flixnest.app'
+export const ZINTV_URL = 'https://streambr.onrender.com'
 
 /**
  * Addons que instalam fontes boas mas cujo catálogo não abre sem configuração
- * (o Veyra responde 404 no catálogo público). Ficam fora das prateleiras da home.
+ * (o Veyra responde 404 no catálogo público e o ZinTV abre com aviso de doação).
+ * Ficam fora das prateleiras da home.
  */
-const NO_SHELVES = new Set<string>([VEYRA_URL])
+const NO_SHELVES = new Set<string>([VEYRA_URL, ZINTV_URL])
 
 export interface RecommendedAddon {
   url: string
@@ -125,10 +127,18 @@ export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
     description: 'Fontes de anime organizadas por franquia, temporada e episódio.',
   },
   {
+    url: ZINTV_URL,
+    name: 'ZinTV BR',
+    tag: 'PT-BR',
+    description:
+      'Catálogos brasileiros e o sessão Cinema Grátis, com filmes de domínio público que tocam no app.',
+  },
+  {
     url: VEYRA_URL,
     name: 'Veyra',
-    tag: 'PT-BR',
-    description: 'Fontes HTTP em português, sem torrent: reprodução rápida no próprio player.',
+    tag: 'Requer config',
+    description:
+      'Só entrega fontes depois de instalar e configurar no site do addon — sem isso, a lista fica vazia.',
   },
   {
     url: HDHUB_URL,
@@ -224,7 +234,7 @@ export const DEFAULT_ADDONS: InstalledAddon[] = [
     lang: 'en',
     nickname: 'Streaming Catalogs Plus',
   },
-  { url: VEYRA_URL, enabled: true, lang: 'pt', nickname: 'Veyra' },
+  { url: ZINTV_URL, enabled: true, lang: 'pt', nickname: 'ZinTV BR' },
   { url: FLIX_STREAMS_URL, enabled: true, lang: 'pt', nickname: 'Flix-Streams' },
   { url: FLIX_STREAMS_FREE_URL, enabled: true, lang: 'en', nickname: 'Flix-Streams Free' },
   { url: HDHUB_URL, enabled: true, lang: 'en', nickname: 'HdHub' },

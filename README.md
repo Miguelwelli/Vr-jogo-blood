@@ -60,7 +60,7 @@ O app nasce com vinte addons: dez gerais, com prioridade para conteúdo em portu
 | WatchHub | onde assistir cada título nos streamings |
 | **Anime Kitsu** | catálogo de anime (em alta, no ar, mais bem avaliados), metadados por episódio e legendas |
 | **Streaming Catalogs Plus** | prateleiras por serviço de streaming (Netflix, Disney+, Max, Prime Video) |
-| **Veyra** 🇧🇷 | catálogo PT-BR + fontes HTTP que tocam direto no app, sem torrent |
+| **ZinTV BR** 🇧🇷 | catálogos brasileiros e a sessão *Cinema Grátis* (domínio público, toca no app) |
 | **Flix-Streams** | filmes, séries, anime e desenhos, com fontes 4K e legendas embutidas |
 | **Flix-Streams Free** | versão gratuita: HDHub, Dailymotion e canais ao vivo |
 | **HdHub** | animes e desenhos em HLS, por ID do Kitsu — abre no player |
@@ -72,6 +72,10 @@ O app nasce com vinte addons: dez gerais, com prioridade para conteúdo em portu
 Todos entram uma única vez (marcador `seed` no estado local): se você remover ou desativar um
 deles, ele não volta. Qualquer addon pode ser trocado em **Addons**.
 
+> **Veyra** também ficou de fora do kit: sem instalar/configurar no site do addon ele devolve só um
+> link para `veyra.shardweb.app/configure`. Ele aparece na lista de recomendados com o selo
+> *Requer config* — e fontes que apontam para o site do próprio addon nunca entram na lista.
+>
 > **FrostStream** ficou de fora do kit: sem uma conta em `froststream.cc` ele não devolve fonte —
 > responde com um link para o painel do site. Dá para instalar pela lista de recomendados se você
 > tiver conta; o Sessão continua escondendo esse aviso da lista de fontes.
@@ -109,8 +113,8 @@ O Sessão trata isso como cidadão de primeira classe:
   episódio do IMDb (`imdb_id` + `imdbSeason`/`imdbEpisode`), as fontes são consultadas com esse par
   — é assim que um anime de catálogo Kitsu encontra legenda e dublagem nos addons brasileiros.
   Quando não há equivalência, a consulta cai de volta para o ID do Kitsu.
-- Prateleiras fixas na home: **Kitsu Trending**, **Kitsu Top Airing**, **Kitsu Most Popular** e
-  **Desenhos animados** (gênero *Animation* da Cinemeta).
+- A home tem **uma** prateleira só para o tema — *Animes e desenhos* — que mistura o catálogo de
+  anime do Kitsu com a animação da Cinemeta, alternando os títulos (`CatalogRow.sources`).
 
 ## Assistindo dentro do app
 
