@@ -151,7 +151,7 @@ export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
     url: STREAMING_CATALOGS_PLUS_URL,
     name: 'Streaming Catalogs Plus',
     tag: 'Catálogo',
-    description: 'Prateleiras por serviço de streaming, incluindo o catálogo de anime.',
+    description: 'Prateleiras organizadas por serviço de streaming: Netflix, Disney+, Max, Prime Video.',
   },
   {
     url: COMET_URL,
@@ -568,35 +568,27 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
     // Um addon com manifesto estranho nunca deve derrubar a página inicial.
   }
 
-  // Prateleiras de desenhos e animes (Anime Kitsu, ZinTV Cinema Grátis, Flix-Streams…).
+  // Prateleiras de anime: catálogos do tipo `anime` (Anime Kitsu e afins) viram
+  // séries na interface, mas continuam pedindo /catalog/anime/… ao addon.
   try {
-    const seen = new Set<string>()
     for (const addon of enabled) {
-      if (rows.filter((row) => row.key.startsWith(`toon-${addonHost(addon.url)}`)).length >= 3) continue
       const catalogs = (addon.manifest?.catalogs ?? []).filter(
-        (catalog) => !catalog.extraRequired?.length && !catalog.extra?.some((extra) => extra.isRequired),
+        (catalog) =>
+          catalog.type === 'anime' &&
+          !catalog.extraRequired?.length &&
+          !catalog.extra?.some((extra) => extra.isRequired),
       )
       let added = 0
       for (const catalog of catalogs) {
-        const isAnime = catalog.type === 'anime'
-        const isToon =
-          catalog.type === 'movie' &&
-          /anima|desenho|cartoon/i.test(
-            `${catalog.id} ${catalog.name ?? ''} ${(catalog.genres ?? []).join(' ')}`,
-          )
-        if (!isAnime && !isToon) continue
-        const type = normalizeMediaType(catalog.type)
-        if (!type) continue
-        const key = `toon-${addonHost(addon.url)}-${catalog.type}-${catalog.id}`
-        if (seen.has(key)) continue
-        seen.add(key)
+        const key = `toon-${addonHost(addon.url)}-${catalog.id}`
+        if (rows.some((row) => row.key === key)) continue
         rows.push({
           key,
           title: catalog.name?.trim() || addonLabel(addon),
-          subtitle: isAnime ? 'Animes, OVAs e temporadas' : 'Desenhos e animações',
+          subtitle: 'Animes, OVAs e temporadas',
           addon: addon.url,
-          type,
-          apiType: catalog.type,
+          type: 'series',
+          apiType: 'anime',
           catalogId: catalog.id,
         })
         if (++added >= 3) break

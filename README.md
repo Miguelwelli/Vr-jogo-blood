@@ -59,7 +59,7 @@ O app nasce com vinte addons: dez gerais, com prioridade para conteúdo em portu
 | OpenSubtitles v3 | legendas, português primeiro |
 | WatchHub | onde assistir cada título nos streamings |
 | **Anime Kitsu** | catálogo de anime (em alta, no ar, mais bem avaliados), metadados por episódio e legendas |
-| **Streaming Catalogs Plus** | prateleiras por serviço de streaming, incluindo o catálogo de anime |
+| **Streaming Catalogs Plus** | prateleiras por serviço de streaming (Netflix, Disney+, Max, Prime Video) |
 | **Veyra** 🇧🇷 | catálogo PT-BR + fontes HTTP que tocam direto no app, sem torrent |
 | **Flix-Streams** | filmes, séries, anime e desenhos, com fontes 4K e legendas embutidas |
 | **Flix-Streams Free** | versão gratuita: HDHub, Dailymotion e canais ao vivo |
