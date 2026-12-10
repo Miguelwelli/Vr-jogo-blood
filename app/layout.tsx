@@ -26,11 +26,20 @@ export const metadata: Metadata = {
     title: 'Sessão — cinema sem fim',
     description:
       'Catálogos e metadados do Stremio em uma experiência de cinema sob medida. Perfis, listas e busca instantânea.',
+    images: [
+      {
+        url: '/og.png',
+        width: 1200,
+        height: 630,
+        alt: 'Sessão — seu cinema, do seu jeito',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Sessão — cinema sem fim',
     description: 'Seu cinema, do seu jeito. Catálogos do Stremio com uma interface feita para descobrir.',
+    images: ['/og.png'],
   },
   appleWebApp: {
     capable: true,
