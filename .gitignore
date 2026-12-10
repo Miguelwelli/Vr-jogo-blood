@@ -17,3 +17,4 @@ build/
 # Local tooling
 .arena/
 .DS_Store
+site/
