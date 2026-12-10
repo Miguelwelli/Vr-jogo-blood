@@ -263,7 +263,9 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
     [row.addon, row.type, row.catalogId, row.genre],
   )
 
-  const items = filterForProfile(state.data ?? [], kids).slice(0, 20)
+  const filtered = filterForProfile(state.data ?? [], kids)
+  // Prateleiras numeradas são um Top 10 de verdade: nada de numeral 11+.
+  const items = row.ranked ? filtered.slice(0, 10) : filtered.slice(0, 20)
   if (!state.loading && !state.error && items.length === 0) return null
 
   return (
