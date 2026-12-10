@@ -213,6 +213,24 @@ export function isPlayableStream(stream: {
 const PROMO_TEXT =
   /(apoie|apoiar|an[uú]ncio|advert|discord|telegram|whatsapp|pix|doa[çc][ãa]o|n[ãa]o autenticado|not authenticated|autentica[çc][ãa]o|requer login|requer conta|fa[çc]a login|clique aqui|seja premium|assine)/i
 
+/**
+ * Cartão de doação disfarçado de título. O ZinTV BR abre os catálogos com
+ * vários "🤝 APOIE O CANAL" (id `zintv:doacao`), que não são filme nem série.
+ */
+export function isPromoMeta(meta: {
+  id?: string
+  name?: string
+  genres?: string[]
+  description?: string
+}): boolean {
+  const id = (meta.id ?? '').toLowerCase()
+  if (id === 'zintv:doacao') return true
+  const name = meta.name ?? ''
+  if (/apoie|apoiar|doa[cç][aã]o|donat|l?ivepix/i.test(name)) return true
+  if ((meta.genres ?? []).some((genre) => /apoie|doa[cç]/i.test(genre))) return true
+  return /livepix\.gg|apoie o canal/i.test(meta.description ?? '')
+}
+
 export function isPromoStream(stream: {
   url?: string
   infoHash?: string

@@ -10,6 +10,7 @@ import type {
   Stream,
   Video,
 } from './types'
+import { isPromoMeta } from './utils'
 
 export const CINEMETA_URL = 'https://v3-cinemeta.strem.io'
 export const TORRENTIO_URL = 'https://torrentio.strem.fun'
@@ -452,6 +453,7 @@ function cleanMeta(meta: MetaPreview): MetaPreview | null {
   const type = normalizeMediaType(meta.type as string)
   if (!type) return null
   if (!ACCEPTED_ID.test(meta.id)) return null
+  if (isPromoMeta(meta)) return null
   return { ...meta, type }
 }
 
@@ -555,6 +557,27 @@ function hasCatalog(addon: InstalledAddon, type: string, id: string): boolean {
   return !!addon.manifest?.catalogs?.some((catalog) => catalog.type === type && catalog.id === id)
 }
 
+const STREAMING_SHELVES: { key: string; title: string; slug: string; subtitle: string }[] = [
+  {
+    key: 'streaming-disney',
+    title: 'Disney+',
+    slug: 'dnp',
+    subtitle: 'Filmes e séries do Disney+, em português',
+  },
+  {
+    key: 'streaming-prime',
+    title: 'Prime Video',
+    slug: 'prv',
+    subtitle: 'Filmes e séries do Prime Video, em português',
+  },
+  {
+    key: 'streaming-max',
+    title: 'HBO Max',
+    slug: 'mxx',
+    subtitle: 'Filmes e séries da HBO Max, em português',
+  },
+]
+
 export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
   const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
   const core = enabled.find((addon) => hasCatalog(addon, 'movie', 'top')) ?? enabled[0]
@@ -583,6 +606,40 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
     }
   } catch {
     // Um addon com manifesto estranho nunca deve derrubar a página inicial.
+  }
+
+  // Catálogos por streaming (Disney+, Prime Video, HBO Max). Quem serve a
+  // lista brasileira de cada plataforma é o ZinTV BR; aqui filmes e séries
+  // entram na mesma prateleira, alternados.
+  try {
+    for (const shelf of STREAMING_SHELVES) {
+      const sources: CatalogSource[] = []
+      for (const addon of enabled) {
+        const catalogs = addon.manifest?.catalogs ?? []
+        const movie = catalogs.find(
+          (catalog) => catalog.type === 'movie' && catalog.id.endsWith(`st_${shelf.slug}_movie`),
+        )
+        const series = catalogs.find(
+          (catalog) => catalog.type === 'series' && catalog.id.endsWith(`st_${shelf.slug}_series`),
+        )
+        if (movie) sources.push({ addon: addon.url, type: 'movie', catalogId: movie.id })
+        if (series) sources.push({ addon: addon.url, type: 'series', catalogId: series.id })
+        if (sources.length) break
+      }
+      if (!sources.length) continue
+      const [first] = sources
+      rows.push({
+        key: shelf.key,
+        title: shelf.title,
+        subtitle: shelf.subtitle,
+        addon: first.addon,
+        type: first.type,
+        catalogId: first.catalogId,
+        sources,
+      })
+    }
+  } catch {
+    // catálogo de streaming quebrado não pode derrubar a home
   }
 
   // Uma única prateleira de desenhos e animes: anime (Kitsu) + animação da
