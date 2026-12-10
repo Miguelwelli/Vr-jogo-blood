@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Royale — download (Godot 4.3)</title>
+<style>
+  :root{--bg:#0b131a;--card:#131f29;--line:#22323f;--ink:#e9f1f7;--dim:#93a7b6;--accent:#4fd1c5;--warn:#f6c56b}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       background:radial-gradient(1200px 600px at 50% -10%,#16303c,var(--bg)) fixed;
+       font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);padding:28px}
+  .wrap{width:100%;max-width:780px}
+  .eyebrow{letter-spacing:.22em;text-transform:uppercase;font-size:12px;color:var(--accent);margin:0 0 10px}
+  h1{margin:0 0 6px;font-size:clamp(28px,5vw,44px);line-height:1.05;letter-spacing:-.02em}
+  .sub{color:var(--dim);margin:0 0 26px;font-size:15px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--card);
+        border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:18px}
+  .dl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .file{font-size:15px;color:var(--dim)}
+  .file b{color:var(--ink);font-size:17px;display:block;margin-bottom:2px}
+  a.btn{display:inline-block;background:var(--accent);color:#06231f;text-decoration:none;font-weight:700;
+        padding:15px 28px;border-radius:12px;font-size:16px;transition:transform .12s ease,filter .12s}
+  a.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:0 0 14px}
+  ol{margin:0;padding-left:22px;color:var(--dim);line-height:1.9}
+  ol b{color:var(--ink)}
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:4px}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:13px;color:var(--dim)}
+  .note{border-left:3px solid var(--warn);padding:10px 14px;color:var(--dim);font-size:14px;
+        background:rgba(246,197,107,.07);border-radius:0 10px 10px 0;line-height:1.6}
+  code{background:#0a1218;border:1px solid var(--line);padding:2px 6px;border-radius:6px;font-size:13px;color:#bfe9e3}
+  footer{color:#5c7183;font-size:12px;text-align:center;margin-top:22px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Godot 4.3 · GL Compatibility</p>
+  <h1>Aurora Royale</h1>
+  <p class="sub">Sandbox 3D de Battle Royale mobile — construção modular, 7 armas, touch + gamepad. 100% procedural.</p>
+
+  <div class="card">
+    <div class="dl">
+      <div class="file">
+        <b>AuroraRoyale-Godot.zip</b>
+        122 KB · 70 arquivos · v0.9.0
+      </div>
+      <a class="btn" href="AuroraRoyale-Godot.zip" download>Baixar ZIP</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Como jogar</h2>
+    <ol>
+      <li>Baixe e <b>extraia</b> o ZIP.</li>
+      <li>Abra o <b>Godot 4.3</b> (ou superior).</li>
+      <li><b>Import</b> → selecione o <code>project.godot</code> → <b>Play</b>.</li>
+    </ol>
+    <p class="sub" style="margin:14px 0 0">O jogador nasce direto no mapa, sem menus. Desktop: <code>WASD</code> move, mouse olha, clique atira, <code>B</code> construção, <code>T</code> rotaciona, <code>Enter</code> confirma, <code>X</code> apaga, <code>1</code>–<code>5</code> armas, <code>Esc</code> pausa. No celular o HUD touch assume sozinho; com gamepad Bluetooth o controle é detectado automaticamente.</p>
+  </div>
+
+  <div class="card">
+    <h2>Verificado</h2>
+    <div class="grid">
+      <div class="stat"><b>176</b><span>checks automáticos, 0 falhas</span></div>
+      <div class="stat"><b>4</b><span>suítes headless</span></div>
+      <div class="stat"><b>0</b><span>erros de parse no import limpo</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Limitação:</b> a validação foi toda headless (a máquina de build não tinha GPU). FPS real e a exportação Android precisam ser confirmados num aparelho — os presets já estão em <code>export_presets.cfg</code>.
+  </div>
+
+  <footer>
+    Código-fonte: <a href="https://github.com/Miguelwelli/Vr-jogo-blood/pull/1">pull request #1</a> ·
+    <a href="https://github.com/Miguelwelli/Vr-jogo-blood">repositório</a>
+  </footer>
+</div>
+</body>
+</html>
