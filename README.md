@@ -84,6 +84,11 @@ vercel --prod
 
 ou importe o repositório no painel da Vercel (framework detectado: **Next.js**).
 
+- Runtime: **Node 22.x** (fixado em `engines`), framework Next.js detectado.
+- Card social: `public/og.png` (1200×630, estático).
+- Domínio: adicione em *Settings → Domains*; `metadataBase`, canonical e OG
+  acompanham o host automaticamente (`lib/site.ts`).
+
 **No ar:** https://sessao-wine.vercel.app — projeto `sessao`, deploy automático a
 partir da branch `arena/b346114a-vr-jogo-blood`.
 
