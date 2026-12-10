@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Maximize2, Pause, Play, Volume2, VolumeX, X } from 'lucide-react'
+import { Captions, ExternalLink, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useBodyLock } from '@/lib/hooks'
-import { cn } from '@/lib/utils'
+import { cn, isHlsUrl, srtToVtt, subtitleLanguageName } from '@/lib/utils'
+import type { SubtitleTrack } from '@/lib/addons'
 
 /* -------------------------------------------------------------------------- */
 
@@ -73,51 +74,78 @@ interface PlayerModalProps {
   startAt?: number
   onClose: () => void
   onProgress?: (position: number, duration: number) => void
+  tracks?: SubtitleTrack[]
 }
 
-export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProgress }: PlayerModalProps) {
+export function PlayerModal({
+  src,
+  title,
+  subtitle,
+  startAt = 0,
+  onClose,
+  onProgress,
+  tracks = [],
+}: PlayerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [triedHls, setTriedHls] = useState(false)
+  const [captionsOpen, setCaptionsOpen] = useState(false)
+  const [captionUrl, setCaptionUrl] = useState<string | null>(null)
+  const [activeCaption, setActiveCaption] = useState<string | null>(null)
+  const [captionLoading, setCaptionLoading] = useState<string | null>(null)
   const lastSaved = useRef(0)
+  const hlsRef = useRef<{ destroy: () => void } | null>(null)
   useBodyLock(true)
 
+  // Carrega a fonte: HLS quando o link pede, progressivo no resto. Se o
+  // <video> recusar um link sem extensão, tentamos de novo como HLS.
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    let destroy: (() => void) | undefined
     let cancelled = false
-
-    const isHls = /\.m3u8(\?|$)/i.test(src)
+    const wantsHls = isHlsUrl(src) || triedHls
     const nativeHls = video.canPlayType('application/vnd.apple.mpegurl') !== ''
 
-    if (isHls && !nativeHls) {
+    setError(null)
+    setLoading(true)
+
+    const attachHls = () => {
       void import('hls.js').then(({ default: Hls }) => {
         if (cancelled) return
         if (!Hls.isSupported()) {
-          setError('Seu navegador não reproduz este formato.')
+          setError('Seu navegador não reproduz HLS.')
+          setLoading(false)
           return
         }
-        const hls = new Hls({ maxBufferLength: 30 })
+        const hls = new Hls({ maxBufferLength: 30, enableWorker: true })
         hls.loadSource(src)
         hls.attachMedia(video)
         hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) setError('Não foi possível carregar esta fonte.')
+          if (!data.fatal) return
+          setLoading(false)
+          setError('Não foi possível carregar esta fonte. Pode ser um link expirado.')
         })
-        destroy = () => hls.destroy()
+        hlsRef.current = hls
       })
+    }
+
+    if (wantsHls && !nativeHls) {
+      attachHls()
     } else {
       video.src = src
     }
 
     return () => {
       cancelled = true
-      destroy?.()
+      hlsRef.current?.destroy()
+      hlsRef.current = null
     }
-  }, [src])
+  }, [src, triedHls, reloadKey])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -144,6 +172,38 @@ export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProg
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  // Legendas: baixa o arquivo do addon, converte para WebVTT e injeta no player.
+  const loadCaption = async (track: SubtitleTrack) => {
+    setCaptionLoading(track.id)
+    try {
+      const response = await fetch(track.url)
+      if (!response.ok) throw new Error(String(response.status))
+      const text = await response.text()
+      if (/^\s*<!doctype html/i.test(text) || /<html/i.test(text)) throw new Error('html')
+      const blob = new Blob([srtToVtt(text)], { type: 'text/vtt' })
+      setCaptionUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous)
+        return URL.createObjectURL(blob)
+      })
+      setActiveCaption(track.id)
+    } catch {
+      setActiveCaption(null)
+      setError((current) => current ?? 'Não foi possível baixar essa legenda.')
+    } finally {
+      setCaptionLoading(null)
+      setCaptionsOpen(false)
+    }
+  }
+
+  const clearCaption = () => {
+    setCaptionUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous)
+      return null
+    })
+    setActiveCaption(null)
+    setCaptionsOpen(false)
+  }
+
   return (
     <div className="fixed inset-0 z-[96] bg-black">
       <div ref={wrapperRef} className="relative flex h-full w-full flex-col bg-black">
@@ -165,6 +225,7 @@ export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProg
         </div>
 
         <video
+          key={reloadKey}
           ref={videoRef}
           controls
           playsInline
@@ -181,9 +242,19 @@ export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProg
             setPlaying(true)
           }}
           onPause={() => setPlaying(false)}
-          onError={() => {
+          onError={(event) => {
+            const code = event.currentTarget.error?.code
+            // link sem extensão que na verdade é HLS: tenta uma vez
+            if (!isHlsUrl(src) && !triedHls) {
+              setTriedHls(true)
+              return
+            }
             setLoading(false)
-            setError('Não foi possível reproduzir esta fonte no navegador.')
+            setError(
+              code === 4
+                ? 'Esta fonte não abriu no navegador — o link pode ter expirado ou estar em MKV/HEVC. Procure uma fonte MP4 ou HLS.'
+                : 'Não foi possível reproduzir esta fonte no navegador.',
+            )
           }}
           onTimeUpdate={(event) => {
             const video = event.currentTarget
@@ -193,7 +264,20 @@ export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProg
             onProgress(video.currentTime, video.duration || 0)
           }}
           className="h-full w-full bg-black object-contain"
-        />
+        >
+          {captionUrl && (
+            <track
+              key={captionUrl}
+              kind="subtitles"
+              src={captionUrl}
+              srcLang={tracks.find((track) => track.id === activeCaption)?.lang ?? 'pt'}
+              label={subtitleLanguageName(
+                tracks.find((track) => track.id === activeCaption)?.lang ?? 'pt',
+              )}
+              default
+            />
+          )}
+        </video>
 
         {loading && !error && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -204,9 +288,69 @@ export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProg
         {error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
             <p className="max-w-sm text-sm text-ink-dim">{error}</p>
-            <p className="max-w-sm text-[11.5px] text-ink-ghost">
-              Tente outra fonte ou abra o link no player de sua preferência.
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null)
+                  setTriedHls(false)
+                  setReloadKey((key) => key + 1)
+                }}
+                className="btn-ghost h-9 px-4 text-[12px]"
+              >
+                <RotateCcw size={13} /> Tentar novamente
+              </button>
+              <a
+                href={src}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost h-9 px-4 text-[12px]"
+              >
+                <ExternalLink size={13} /> Abrir o link
+              </a>
+            </div>
+          </div>
+        )}
+
+        {captionsOpen && (
+          <button
+            type="button"
+            aria-label="Fechar legendas"
+            onClick={() => setCaptionsOpen(false)}
+            className="absolute inset-0 z-20 cursor-default"
+          />
+        )}
+
+        {captionsOpen && tracks.length > 0 && (
+          <div className="absolute bottom-24 left-1/2 z-30 w-[min(92vw,320px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/[0.12] bg-noir-900/95 shadow-lift backdrop-blur-xl">
+            <p className="border-b border-white/[0.08] px-3.5 py-2 text-[10.5px] uppercase tracking-[0.14em] text-ink-ghost">
+              Legendas
             </p>
+            <div className="max-h-56 overflow-y-auto py-1">
+              <button
+                type="button"
+                onClick={clearCaption}
+                className="flex w-full items-center justify-between px-3.5 py-2 text-left text-[12.5px] text-ink-dim transition hover:bg-white/[0.06] hover:text-ink"
+              >
+                Desativadas
+              </button>
+              {tracks.map((track) => (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => void loadCaption(track)}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-[12.5px] transition hover:bg-white/[0.06]',
+                    activeCaption === track.id ? 'text-amber-200' : 'text-ink-dim hover:text-ink',
+                  )}
+                >
+                  <span>{subtitleLanguageName(track.lang)}</span>
+                  <span className="shrink-0 text-[10px] uppercase tracking-wide text-ink-ghost">
+                    {captionLoading === track.id ? '…' : track.addonName}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -238,6 +382,22 @@ export function PlayerModal({ src, title, subtitle, startAt = 0, onClose, onProg
           >
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
           </button>
+          {tracks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCaptionsOpen((open) => !open)}
+              className={cn(
+                'pointer-events-auto flex size-9 items-center justify-center rounded-full border backdrop-blur transition',
+                captionUrl
+                  ? 'border-amber-200/40 bg-amber-300/20 text-amber-100'
+                  : 'border-white/[0.12] bg-white/10 text-ink hover:bg-white/20',
+              )}
+              aria-label="Legendas"
+              aria-expanded={captionsOpen}
+            >
+              <Captions size={15} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

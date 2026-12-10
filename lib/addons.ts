@@ -463,6 +463,79 @@ export async function fetchMeta(
   return null
 }
 
+export interface SubtitleTrack {
+  id: string
+  url: string
+  lang: string
+  addonName: string
+}
+
+interface SubtitleResponse {
+  subtitles?: { id?: string; url?: string; lang?: string }[]
+}
+
+/**
+ * Legendas vêm de addons com o recurso `subtitles` (OpenSubtitles v3 é o
+ * padrão). O player converte o .srt em WebVTT na hora de exibir.
+ */
+export async function fetchSubtitles(
+  addons: InstalledAddon[],
+  type: MediaType,
+  id: string,
+  season?: number,
+  episode?: number,
+): Promise<SubtitleTrack[]> {
+  const enabled = addons.filter(
+    (addon) => addon.enabled && addon.manifest && addonSupports(addon, 'subtitles'),
+  )
+  if (!enabled.length) return []
+
+  const videoId =
+    type === 'series' && typeof season === 'number' && typeof episode === 'number'
+      ? `${id}:${season}:${episode}`
+      : id
+
+  const groups = await Promise.all(
+    enabled.map(async (addon) => {
+      try {
+        const data = await requestJson(
+          normalizeAddonUrl(addon.url) ?? addon.url,
+          `/subtitles/${type}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
+        )
+        const list = isRecord(data) ? (data as SubtitleResponse).subtitles : undefined
+        if (!Array.isArray(list)) return []
+        return list
+          .filter((item): item is { id?: string; url: string; lang?: string } =>
+            typeof item?.url === 'string',
+          )
+          .map((item, index) => ({
+            id: `${addon.url}:${item.id ?? index}`,
+            url: item.url,
+            lang: (item.lang ?? 'en').toLowerCase(),
+            addonName: addon.manifest?.name ?? addonHost(addon.url),
+          }))
+      } catch {
+        return []
+      }
+    }),
+  )
+
+  // Português primeiro, depois inglês, depois o resto; sem duplicatas de URL.
+  const seen = new Set<string>()
+  return groups
+    .flat()
+    .filter((track) => {
+      if (seen.has(track.url)) return false
+      seen.add(track.url)
+      return true
+    })
+    .sort((a, b) => {
+      const weight = (lang: string) =>
+        lang.startsWith('pt') ? 0 : lang.startsWith('en') ? 1 : 2
+      return weight(a.lang) - weight(b.lang)
+    })
+}
+
 export interface StreamGroup {
   addonName: string
   addonUrl: string

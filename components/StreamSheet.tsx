@@ -5,10 +5,18 @@ import { useMemo, useState } from 'react'
 import { ArrowUpRight, Copy, ExternalLink, Loader2, Magnet, Play, RefreshCw, Server, Settings2 } from 'lucide-react'
 import { Sheet, PlayerModal } from './Modals'
 import { useToast } from './Toast'
+import { cn } from '@/lib/utils'
 import { useStore } from '@/lib/store'
 import { useAsync } from '@/lib/hooks'
-import { addonHost, addonSupports, fetchStreams } from '@/lib/addons'
-import { copyText, isDirectVideo, isTorrentStream, magnetFor, stremioDeepLink } from '@/lib/utils'
+import { addonHost, addonSupports, fetchStreams, fetchSubtitles, type StreamGroup } from '@/lib/addons'
+import {
+  copyText,
+  isPlayableStream,
+  isTorrentStream,
+  magnetFor,
+  streamHeight,
+  stremioDeepLink,
+} from '@/lib/utils'
 import type { MediaType, ProgressItem, Stream } from '@/lib/types'
 
 function streamFacts(stream: Stream): string[] {
@@ -94,6 +102,7 @@ export function StreamSheet({
   const { addons, recordProgress } = useStore()
   const { push } = useToast()
   const [playing, setPlaying] = useState<Stream | null>(null)
+  const [onlyPlayable, setOnlyPlayable] = useState(false)
 
   const signature = addons.map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`).join('|')
 
@@ -108,9 +117,57 @@ export function StreamSheet({
     [addons, signature],
   )
 
-  const groups = (state.data ?? []).filter((group) => group.streams.length > 0)
+  const subtitles = useAsync(
+    () => fetchSubtitles(addons, type, id, season, episode),
+    [signature, type, id, season, episode],
+    { enabled: open },
+  )
+
+  const allGroups = useMemo(
+    () => (state.data ?? []).filter((group) => group.streams.length > 0),
+    [state.data],
+  )
+
+  // Addons que entregam link direto aparecem primeiro; o resto embaixo.
+  const groups = useMemo(() => {
+    const withPlayable = (group: StreamGroup) =>
+      group.streams.some((stream) => isPlayableStream(stream))
+    const ordered =
+      onlyPlayable
+        ? allGroups
+            .map((group) => ({
+              ...group,
+              streams: group.streams.filter((stream) => isPlayableStream(stream)),
+            }))
+            .filter((group) => group.streams.length > 0)
+        : [...allGroups].sort((a, b) => Number(withPlayable(b)) - Number(withPlayable(a)))
+    // Fontes reproduzíveis primeiro dentro de cada addon (ordem estável).
+    return ordered.map((group) => ({
+      ...group,
+      streams: [...group.streams].sort(
+        (a, b) => Number(isPlayableStream(b)) - Number(isPlayableStream(a)),
+      ),
+    }))
+  }, [allGroups, onlyPlayable])
+
+  const playable = useMemo(
+    () =>
+      groups
+        .flatMap((group) => group.streams)
+        .filter((stream) => isPlayableStream(stream))
+        .sort((a, b) => streamHeight(b) - streamHeight(a)),
+    [groups],
+  )
+
+  const playableCount = useMemo(
+    () => allGroups.flatMap((group) => group.streams).filter((stream) => isPlayableStream(stream)).length,
+    [allGroups],
+  )
+
   const total = groups.reduce((count, group) => count + group.streams.length, 0)
+  const allTotal = allGroups.reduce((count, group) => count + group.streams.length, 0)
   const hasTorrents = groups.some((group) => group.streams.some((stream) => isTorrentStream(stream)))
+  const best = playable[0]
   const episodeTag =
     type === 'series' && season !== undefined && episode !== undefined ? `T${season} · E${episode}` : null
 
@@ -121,7 +178,7 @@ export function StreamSheet({
       copyMagnet(stream)
       return
     }
-    if (stream.url && isDirectVideo(stream.url)) {
+    if (isPlayableStream(stream)) {
       setPlaying(stream)
       return
     }
@@ -199,6 +256,56 @@ export function StreamSheet({
           </p>
         </div>
 
+        {best && (
+          <button
+            type="button"
+            onClick={() => openStream(best)}
+            className="mb-4 flex w-full items-center gap-3 rounded-xl border border-amber-200/25 bg-amber-300/[0.09] px-3.5 py-3 text-left transition hover:border-amber-200/45 hover:bg-amber-300/[0.14]"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-300 text-noir-950">
+              <Play size={14} fill="currentColor" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-medium text-ink">Assistir agora</span>
+              <span className="mt-0.5 block truncate text-[11px] text-amber-100/70">
+                {[streamFacts(best).slice(0, 3).join(' · '), cleanTitle(best)]
+                  .filter(Boolean)
+                  .join(' — ')}
+              </span>
+            </span>
+            <ArrowUpRight size={15} className="shrink-0 text-amber-200/70" />
+          </button>
+        )}
+
+        {playableCount > 0 && allTotal > playableCount && (
+          <div className="mb-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOnlyPlayable(false)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-[11px] transition',
+                onlyPlayable
+                  ? 'border-white/[0.12] text-ink-faint hover:border-white/25 hover:text-ink'
+                  : 'border-amber-200/30 bg-amber-300/10 text-amber-100',
+              )}
+            >
+              Todas · {allTotal}
+            </button>
+            <button
+              type="button"
+              onClick={() => setOnlyPlayable(true)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-[11px] transition',
+                onlyPlayable
+                  ? 'border-amber-200/30 bg-amber-300/10 text-amber-100'
+                  : 'border-white/[0.12] text-ink-faint hover:border-white/25 hover:text-ink',
+              )}
+            >
+              Reproduzíveis no app · {playableCount}
+            </button>
+          </div>
+        )}
+
         {hasTorrents && (
           <div className="mb-4 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] px-3.5 py-3 text-[11.5px] leading-[1.5] text-amber-100/65">
             <div className="flex items-center justify-between gap-3">
@@ -214,8 +321,9 @@ export function StreamSheet({
               </button>
             </div>
             <p className="mt-1.5">
-              Toque em uma fonte para copiar o magnet e assistir no Stremio ou em um app de torrents
-              — o navegador não reproduz torrents.
+              {best
+                ? 'Fontes P2P não tocam no navegador: toque para copiar o magnet e abra no Stremio ou em um app de torrents.'
+                : 'Toque em uma fonte para copiar o magnet e assistir no Stremio ou em um app de torrents — o navegador não reproduz torrents.'}
             </p>
           </div>
         )}
@@ -270,17 +378,36 @@ export function StreamSheet({
                   <span className="text-[10.5px] text-ink-ghost">
                     {group.streams.length} {group.streams.length === 1 ? 'fonte' : 'fontes'}
                   </span>
-                  {group.streams.some((stream) => isTorrentStream(stream)) && (
-                    <span className="rounded border border-amber-300/20 bg-amber-300/[0.08] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-amber-200/80">
-                      P2P
-                    </span>
-                  )}
+                  {(() => {
+                    const playableInGroup = group.streams.filter((stream) =>
+                      isPlayableStream(stream),
+                    ).length
+                    if (playableInGroup === group.streams.length) {
+                      return (
+                        <span className="rounded border border-emerald-300/20 bg-emerald-300/[0.07] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-emerald-200/70">
+                          No app
+                        </span>
+                      )
+                    }
+                    if (playableInGroup === 0) {
+                      return (
+                        <span className="rounded border border-amber-300/20 bg-amber-300/[0.08] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-amber-200/80">
+                          P2P
+                        </span>
+                      )
+                    }
+                    return (
+                      <span className="rounded border border-white/[0.12] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-ink-faint">
+                        {playableInGroup} no app
+                      </span>
+                    )
+                  })()}
                 </div>
                 <ul className="space-y-1.5">
                   {group.streams.slice(0, 24).map((stream, index) => {
                     const facts = streamFacts(stream)
                     const torrent = isTorrentStream(stream)
-                    const direct = !torrent && !!stream.url && isDirectVideo(stream.url)
+                    const direct = !torrent && isPlayableStream(stream)
                     const external = !torrent && !direct && (!!stream.externalUrl || !!stream.ytId)
                     return (
                       <li
@@ -378,6 +505,7 @@ export function StreamSheet({
           subtitle={[episodeTag, episodeName].filter(Boolean).join(' · ') || 'Reprodução direta'}
           onClose={() => setPlaying(null)}
           onProgress={saveProgress}
+          tracks={subtitles.data ?? []}
         />
       )}
     </>

@@ -10,6 +10,8 @@ import {
   Layers,
   Link2,
   Loader2,
+  Magnet,
+  Play,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -374,6 +376,37 @@ export default function AddonsPage() {
               <p className="mt-1 text-[11px] leading-5 text-ink-faint">{item.text}</p>
             </div>
           ))}
+        </section>
+
+        <section className="mt-5 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5">
+          <p className="eyebrow text-amber-200/80">Reprodução no app</p>
+          <p className="mt-2 text-[13px] font-medium text-ink">O que toca dentro do Sessão</p>
+          <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
+            <div className="flex gap-3">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-emerald-300/20 bg-emerald-300/[0.07] text-emerald-200/80">
+                <Play size={13} fill="currentColor" />
+              </span>
+              <div>
+                <p className="text-[12.5px] font-medium text-ink">Addons com link HTTP ou HLS</p>
+                <p className="mt-1 text-[11px] leading-5 text-ink-faint">
+                  Entregam a URL do vídeo e o player do Sessão reproduz na hora, com as legendas
+                  vindas do seu addon de subtitles.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-amber-300/20 bg-amber-300/[0.07] text-amber-200/80">
+                <Magnet size={13} />
+              </span>
+              <div>
+                <p className="text-[12.5px] font-medium text-ink">Torrents (P2P)</p>
+                <p className="mt-1 text-[11px] leading-5 text-ink-faint">
+                  O navegador não baixa torrent: o painel de fontes copia o magnet e abre o título
+                  no Stremio ou em um app de torrents compatível.
+                </p>
+              </div>
+            </div>
+          </div>
         </section>
 
         <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-white/[0.06] px-4 py-3 text-[11px] text-ink-ghost">

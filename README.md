@@ -32,6 +32,7 @@ O Sessão fala o mesmo contrato dos addons do Stremio:
 <addon>/catalog/{type}/{id}/search={q}.json
 <addon>/meta/{type}/{id}.json
 <addon>/stream/{type}/{id}.json        (séries: tt0000000:1:1)
+<addon>/subtitles/{type}/{id}.json     (séries: tt0000000:1:1)
 ```
 
 **Duas camadas de transporte**, com fallback automático:
@@ -60,6 +61,33 @@ lib/
 ```
 
 ---
+
+## Assistindo dentro do app
+
+O player é nativo (HTML5 + `hls.js`) e toca **qualquer fonte que o addon entregue como link
+HTTP(S)** — é o caso de addons agregadores de fontes web (MediaFusion, Comet, WebStreamr e
+similares, públicos ou instâncias próprias), de addons de canais e de coleções pessoais:
+
+| O addon devolve | O que acontece |
+| --- | --- |
+| `url` terminando em `.m3u8` (ou marcada como HLS) | player com `hls.js`; fallback automático se a URL não tiver extensão |
+| `url` `.mp4` / `.webm` / `.m4v` | reprodução progressiva direta |
+| `url` sem extensão | tenta progressivo; se o `<video>` recusar, tenta HLS automaticamente |
+| `infoHash` / `magnet:` | não toca no navegador: o painel copia o magnet e abre o título no Stremio |
+| `ytId` / `externalUrl` | abre no site de origem |
+
+O painel de fontes mostra o botão **Assistir agora** (melhor fonte reproduzível, por resolução),
+o filtro **Reproduzíveis no app** e mantém os torrents numa seção explicada, com magnet em um
+toque. Legendas vêm de addons com o recurso `subtitles` (OpenSubtitles v3 por padrão): o arquivo
+`.srt` é baixado, convertido para WebVTT em memória e injetado no player — com seletor de idioma,
+priorizando português.
+
+> Torrent puro nunca toca em navegador — é limitação da plataforma, não do app. Para ver torrents
+> no player interno, use uma fonte que já chegue como link HTTP (debrid configurado no addon, por
+> exemplo). Caso contrário, o Sessão entrega o magnet pronto.
+
+Para instalar um addon de links diretos: **Addons → Instalar por URL**, cole a URL do
+`manifest.json` (ou um link `stremio://`) e confirme. O manifesto é validado antes de entrar.
 
 ## Rodando localmente
 
@@ -108,7 +136,7 @@ partir da branch `arena/b346114a-vr-jogo-blood`.
 ## Limites e transparência
 
 - **O Sessão não hospeda, distribui nem indexa conteúdo.** Ele apenas apresenta o que os addons instalados devolvem.
-- Fontes P2P (torrent) não são reproduzíveis por navegadores; o app indica isso e oferece abrir no seu cliente compatível. Links HTTP/HLS diretos tocam no player interno.
+- Fontes P2P (torrent) não são reproduzíveis por navegadores; o app copia o magnet e oferece abrir no seu cliente compatível. Links HTTP/HLS tocam no player interno, com legendas.
 - Metadados e sinopses vêm do Cinemeta e estão em inglês; a interface é em português.
 - Sem os addons, o app entra em estado de contingência explicando o que fazer — nada de telas vazias.
 

@@ -179,6 +179,71 @@ export function stremioDeepLink(
   return base
 }
 
+/* ---------------------------------------------------------------------------
+ * Reprodução no app
+ * ------------------------------------------------------------------------ */
+
+/** Qualquer URL HTTP(S) serve para o player; magnet/torrent não. */
+export function isHttpUrl(url?: string): boolean {
+  return Boolean(url) && /^https?:\/\//i.test(url as string)
+}
+
+export function isHlsUrl(url?: string): boolean {
+  if (!url) return false
+  return /\.m3u8(\?|#|$)/i.test(url) || /[?&](format|type)=hls\b/i.test(url)
+}
+
+/** Fonte que o navegador consegue abrir: link HTTP/HLS, não torrent. */
+export function isPlayableStream(stream: {
+  url?: string
+  infoHash?: string
+  externalUrl?: string
+  ytId?: string
+}): boolean {
+  if (stream.infoHash && !isHttpUrl(stream.url)) return false
+  if (!isHttpUrl(stream.url)) return false
+  return !/^magnet:/i.test(stream.url ?? '')
+}
+
+/** Extrai a altura (1080, 720…) do nome/título da fonte, para escolher a melhor. */
+export function streamHeight(stream: { name?: string; title?: string }): number {
+  const text = `${stream.name ?? ''} ${stream.title ?? ''}`
+  const match = text.match(/(\d{3,4})p/i)
+  if (match) return Number(match[1])
+  if (/2160p|4k|uhd/i.test(text)) return 2160
+  return 0
+}
+
+/** Converte .srt em WebVTT (formato que o <track> do navegador aceita). */
+export function srtToVtt(input: string): string {
+  const body = input
+    .replace(/^\uFEFF/, '')
+    .replace(/\r+/g, '')
+    .replace(/^WEBVTT.*$/im, '')
+    .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
+  return `WEBVTT\n\n${body.trim()}\n`
+}
+
+export function subtitleLanguageName(code: string): string {
+  const base = code.toLowerCase().split(/[-_]/)[0]
+  const map: Record<string, string> = {
+    pt: 'Português',
+    pb: 'Português (BR)',
+    en: 'Inglês',
+    es: 'Espanhol',
+    fr: 'Francês',
+    de: 'Alemão',
+    it: 'Italiano',
+    ja: 'Japonês',
+    ko: 'Coreano',
+    zh: 'Chinês',
+    ru: 'Russo',
+    ar: 'Árabe',
+    hi: 'Hindi',
+  }
+  return map[base] ?? code.toUpperCase()
+}
+
 export function relativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp
   const minutes = Math.round(diff / 60000)
