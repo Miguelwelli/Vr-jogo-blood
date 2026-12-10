@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { Brand } from './Brand'
+import { CastMenu } from './CastMenu'
 import { Avatar } from './Avatar'
 import { useStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -90,6 +91,7 @@ export function TopBar() {
         </form>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <CastMenu />
           <Link
             href="/buscar"
             aria-label="Buscar"
