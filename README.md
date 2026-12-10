@@ -40,7 +40,25 @@ O Sessão fala o mesmo contrato dos addons do Stremio:
 1. `GET /api/stremio?u=<addon>&p=<caminho>` — proxy no servidor (cache de 10 min, resposta com `s-maxage`), com bloqueio de SSRF para hosts privados e apenas rotas de addon permitidas.
 2. Se o proxy falhar, o navegador consulta o addon diretamente (o protocolo exige CORS). Isso mantém o app funcional em ambientes sem saída de rede no servidor.
 
-Addons instalados por padrão: **Cinemeta** (catálogo e metadados, essencial) e **Torrentio** (fontes). Legendas, catálogos alternativos e coleções da comunidade podem ser adicionados pela tela de Addons.
+### Kit inicial
+
+O app nasce com dez addons, com prioridade para conteúdo em português:
+
+| Addon | O que traz |
+| --- | --- |
+| Cinemeta | catálogo e metadados do IMDb (essencial) |
+| Mico-Leão Dublado 🇧🇷 | catálogo de filmes dublados, por gênero |
+| FenixFlix | catálogo PT-BR + links diretos (filmes, séries, novelas, animes) |
+| IMDB Catalogs | listas temáticas do IMDb |
+| FrostStream | fontes brasileiras e canais de TV ao vivo |
+| Torrentio Brasileiro | Torrentio pré-configurado para provedores dublados (P2P) |
+| Torrentio | fontes gerais (P2P) |
+| Brazuca Torrents | torrents nacionais (P2P) |
+| OpenSubtitles v3 | legendas, português primeiro |
+| WatchHub | onde assistir cada título nos streamings |
+
+Todos entram uma única vez (marcador `seed` no estado local): se você remover ou desativar um
+deles, ele não volta. Qualquer addon pode ser trocado em **Addons**.
 
 ### Estrutura
 
@@ -78,7 +96,21 @@ similares, públicos ou instâncias próprias), de addons de canais e de coleç�
 
 O painel de fontes mostra o botão **Assistir agora** (melhor fonte reproduzível, por resolução),
 o filtro **Reproduzíveis no app** e mantém os torrents numa seção explicada, com magnet em um
-toque. Legendas vêm de addons com o recurso `subtitles` (OpenSubtitles v3 por padrão): o arquivo
+toque.
+
+### Português primeiro
+
+O catálogo e as fontes são priorizados em PT-BR:
+
+- Fontes marcadas como **Dublado**, **Dual**, **PT-BR** ou **Legendado** ganham selo na lista e
+  aparecem no topo; as prateleiras de addons brasileiros abrem a página inicial.
+- O filtro **Português · N** vem ligado: só entram fontes com áudio ou legenda em português.
+  Um toque em **Todas** mostra o resto; se o título não tiver nenhuma fonte PT, a lista completa
+  aparece automaticamente com um aviso.
+- Addons inteiramente brasileiros (FenixFlix, FrostStream, Mico-Leão) herdam o idioma, então
+  linhas sem etiqueta também entram no filtro — exceto quando o arquivo diz explicitamente `ENG`.
+- Legendas: o player escolhe a faixa `pt` primeiro.
+ Legendas vêm de addons com o recurso `subtitles` (OpenSubtitles v3 por padrão): o arquivo
 `.srt` é baixado, convertido para WebVTT em memória e injetado no player — com seletor de idioma,
 priorizando português.
 

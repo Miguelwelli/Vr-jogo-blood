@@ -109,6 +109,10 @@ export interface InstalledAddon {
   enabled: boolean
   required?: boolean
   manifest?: AddonManifest
+  /** Nome curto escolhido pelo Sessão quando o manifesto é genérico. */
+  nickname?: string
+  /** Idioma predominante do conteúdo entregue pelo addon. */
+  lang?: 'pt' | 'en'
 }
 
 export interface LibraryItem {

@@ -24,6 +24,7 @@ import {
   RECOMMENDED_ADDONS,
   addonAccent,
   addonHost,
+  addonLabel,
   normalizeManifestUrl,
 } from '@/lib/addons'
 import { cn } from '@/lib/utils'
@@ -39,9 +40,7 @@ const RESOURCE_LABELS: Record<string, string> = {
 
 function resourcesOf(addon: InstalledAddon): string[] {
   const resources = addon.manifest?.resources ?? []
-  return resources.map((resource) =>
-    typeof resource === 'string' ? resource : resource.name,
-  )
+  return resources.map((resource) => (typeof resource === 'string' ? resource : resource.name))
 }
 
 function Switch({
@@ -188,7 +187,7 @@ export default function AddonsPage() {
           <ul className="space-y-2.5">
             {addons.map((addon) => {
               const resources = resourcesOf(addon)
-              const name = addon.manifest?.name ?? addonHost(addon.url)
+              const name = addonLabel(addon)
               return (
                 <li
                   key={addon.url}
@@ -325,12 +324,16 @@ export default function AddonsPage() {
                       </span>
                       <div>
                         <p className="text-[13px] font-semibold text-ink">{item.name}</p>
-                        <p className="text-[10px] uppercase tracking-wider text-ink-ghost">{item.tag}</p>
+                        <p className="text-[10px] uppercase tracking-wider text-ink-ghost">
+                          {item.tag}
+                        </p>
                       </div>
                     </div>
                     <span className="text-[10px] text-ink-ghost">{addonHost(item.url)}</span>
                   </div>
-                  <p className="mt-3 flex-1 text-[11.5px] leading-5 text-ink-faint">{item.description}</p>
+                  <p className="mt-3 flex-1 text-[11.5px] leading-5 text-ink-faint">
+                    {item.description}
+                  </p>
                   <button
                     type="button"
                     onClick={() => installRecommended(item.url, item.name)}
@@ -422,9 +425,12 @@ export default function AddonsPage() {
         </div>
 
         <p className="mt-6 text-[10.5px] leading-5 text-ink-ghost">
-          Ao instalar, a URL do addon é consultada pelo servidor do Sessão e usada no
-          navegador. Addons de terceiros têm suas próprias políticas — verifique antes de usar.{' '}
-          <Link href="/perfil" className="text-ink-faint underline decoration-white/[0.15] underline-offset-2">
+          Ao instalar, a URL do addon é consultada pelo servidor do Sessão e usada no navegador.
+          Addons de terceiros têm suas próprias políticas — verifique antes de usar.{' '}
+          <Link
+            href="/perfil"
+            className="text-ink-faint underline decoration-white/[0.15] underline-offset-2"
+          >
             Saiba como seus dados são tratados
           </Link>
           .

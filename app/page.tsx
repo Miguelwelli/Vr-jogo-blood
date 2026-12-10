@@ -17,6 +17,7 @@ import { useStore, useProfileLibrary, useProfileProgress } from '@/lib/store'
 import { useAsync } from '@/lib/hooks'
 import {
   addonHost,
+  addonLabel,
   buildHomeRows,
   coreAddonUrl,
   fetchCatalog,
@@ -32,21 +33,22 @@ export default function HomePage() {
   const addonSignature = addons.map((addon) => `${addon.url}:${addon.enabled}`).join('|')
   const core = coreAddonUrl(addons)
 
-  const hero = useAsync(
-    async () => {
-      const [movies, series] = await Promise.all([
-        fetchCatalog({ addonUrl: core, type: 'movie', catalogId: 'top' }).catch(() => []),
-        fetchCatalog({ addonUrl: core, type: 'series', catalogId: 'top' }).catch(() => []),
-      ])
-      const merged = interleave(movies.slice(0, 12), series.slice(0, 12))
-      return filterForProfile(merged, profile?.kids).filter((meta) => !!meta.background).slice(0, 7)
-    },
-    [core, addonSignature, profile?.kids],
-  )
+  const hero = useAsync(async () => {
+    const [movies, series] = await Promise.all([
+      fetchCatalog({ addonUrl: core, type: 'movie', catalogId: 'top' }).catch(() => []),
+      fetchCatalog({ addonUrl: core, type: 'series', catalogId: 'top' }).catch(() => []),
+    ])
+    const merged = interleave(movies.slice(0, 12), series.slice(0, 12))
+    return filterForProfile(merged, profile?.kids)
+      .filter((meta) => !!meta.background)
+      .slice(0, 7)
+  }, [core, addonSignature, profile?.kids])
 
   const rows = useMemo(() => buildHomeRows(addons), [addons])
 
-  const continueWatching = progress.filter((item) => item.position > 0 || item.type === 'series').slice(0, 12)
+  const continueWatching = progress
+    .filter((item) => item.position > 0 || item.type === 'series')
+    .slice(0, 12)
   const hasLibrary = library.length > 0
 
   return (
@@ -96,11 +98,13 @@ export default function HomePage() {
           : hydrated &&
             profile && (
               <>
-                {['Em alta hoje', 'Séries para maratonar', 'Aclamados pela crítica'].map((title) => (
-                  <Row key={title} title={title}>
-                    <RowSkeleton />
-                  </Row>
-                ))}
+                {['Em alta hoje', 'Séries para maratonar', 'Aclamados pela crítica'].map(
+                  (title) => (
+                    <Row key={title} title={title}>
+                      <RowSkeleton />
+                    </Row>
+                  ),
+                )}
               </>
             )}
 
@@ -116,21 +120,26 @@ export default function HomePage() {
                   Seu catálogo é o que você instalar
                 </h2>
                 <p className="mt-2 text-[12.5px] leading-5 text-ink-dim">
-                  O Sessão lê manifestos do protocolo Stremio. Adicione catálogos, fontes e legendas —
-                  ou conecte o addon comunitário que você já usa.
+                  O Sessão lê manifestos do protocolo Stremio. Adicione catálogos, fontes e legendas
+                  — ou conecte o addon comunitário que você já usa.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-1.5">
-                  {addons.filter((addon) => addon.enabled).map((addon) => (
-                    <span
-                      key={addon.url}
-                      className="rounded-full border border-white/10 bg-noir-950/30 px-2.5 py-1 text-[10.5px] text-ink-dim backdrop-blur"
-                    >
-                      {addon.manifest?.name ?? addonHost(addon.url)}
-                    </span>
-                  ))}
+                  {addons
+                    .filter((addon) => addon.enabled)
+                    .map((addon) => (
+                      <span
+                        key={addon.url}
+                        className="rounded-full border border-white/10 bg-noir-950/30 px-2.5 py-1 text-[10.5px] text-ink-dim backdrop-blur"
+                      >
+                        {addonLabel(addon)}
+                      </span>
+                    ))}
                 </div>
               </div>
-              <Link href="/addons" className="btn-ghost h-10 shrink-0 self-start px-4 text-[12.5px] sm:self-center">
+              <Link
+                href="/addons"
+                className="btn-ghost h-10 shrink-0 self-start px-4 text-[12.5px] sm:self-center"
+              >
                 Gerenciar addons
                 <ArrowUpRight size={14} />
               </Link>

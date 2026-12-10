@@ -12,7 +12,16 @@ import type {
 
 export const CINEMETA_URL = 'https://v3-cinemeta.strem.io'
 export const TORRENTIO_URL = 'https://torrentio.strem.fun'
+export const TORRENTIO_BR_URL = 'https://torrentio.strem.fun/brazuca'
 export const OPENSUBTITLES_URL = 'https://opensubtitles-v3.strem.io'
+export const WATCHHUB_URL = 'https://watchhub.strem.io'
+export const IMDB_CATALOGS_URL = 'https://1fe84bc728af-imdb-catalogs.baby-beamup.club'
+export const MICO_LEAO_URL = 'https://27a5b2bfe3c0-stremio-brazilian-addon.baby-beamup.club'
+export const FENIXFLIX_URL = 'https://fenixflix.fenixhub.online'
+export const FROSTSTREAM_URL = 'https://froststream.cc'
+export const BRAZUCA_URL = 'https://94c8cb9f702d-brazuca-torrents.baby-beamup.club'
+export const TORRENT_CATALOGS_URL = 'https://torrent-catalogs.strem.fun'
+export const YASTREAM_URL = 'https://yastream.tamthai.de'
 
 export interface RecommendedAddon {
   url: string
@@ -23,10 +32,41 @@ export interface RecommendedAddon {
 
 export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
   {
-    url: TORRENTIO_URL,
-    name: 'Torrentio',
-    tag: 'Fontes',
-    description: 'Reúne fontes de vários provedores, com filtro de qualidade, idioma e seeds.',
+    url: FENIXFLIX_URL,
+    name: 'FenixFlix',
+    tag: 'PT-BR',
+    description:
+      'Filmes, séries, novelas e animes dublados e legendados em português, com link direto.',
+  },
+  {
+    url: FROSTSTREAM_URL,
+    name: 'FrostStream',
+    tag: 'PT-BR',
+    description: 'Fontes brasileiras de reprodução rápida, além de canais de TV ao vivo.',
+  },
+  {
+    url: MICO_LEAO_URL,
+    name: 'Mico-Leão Dublado',
+    tag: 'PT-BR',
+    description: 'Catálogo de filmes dublados em português, separado por gênero nacional.',
+  },
+  {
+    url: TORRENTIO_BR_URL,
+    name: 'Torrentio Brasileiro',
+    tag: 'P2P',
+    description: 'Versão do Torrentio pré-configurada para provedores de conteúdo dublado.',
+  },
+  {
+    url: BRAZUCA_URL,
+    name: 'Brazuca Torrents',
+    tag: 'P2P',
+    description: 'Torrents nacionais: ApacheTorrent, RedeTorrent, VacaTorrent e outros.',
+  },
+  {
+    url: IMDB_CATALOGS_URL,
+    name: 'IMDB Catalogs',
+    tag: 'Catálogo',
+    description: 'Listas temáticas do IMDb para filmes e séries: heróis, máfia, viagem no tempo.',
   },
   {
     url: OPENSUBTITLES_URL,
@@ -35,17 +75,66 @@ export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
     description: 'Legendas em português, inglês e mais de 40 idiomas para filmes e séries.',
   },
   {
-    url: 'https://v3-cinemeta.strem.io',
-    name: 'Cinemeta',
+    url: YASTREAM_URL,
+    name: 'yastream',
+    tag: 'Doramas',
+    description: 'Doramas e filmes asiáticos com legenda, direto no player — sem torrent.',
+  },
+  {
+    url: TORRENT_CATALOGS_URL,
+    name: 'Torrent Catalogs',
     tag: 'Catálogo',
-    description: 'Catálogo oficial do Stremio com metadados do IMDb. Já vem instalado.',
+    description: 'Prateleiras montadas com os torrents mais baixados da semana e do mês.',
   },
 ]
 
+/**
+ * Kit inicial: dez addons, com prioridade para conteúdo em português. Os de
+ * catálogo vêm primeiro porque é o que alimenta a página inicial.
+ */
 export const DEFAULT_ADDONS: InstalledAddon[] = [
-  { url: CINEMETA_URL, enabled: true, required: true },
-  { url: TORRENTIO_URL, enabled: true },
+  {
+    url: CINEMETA_URL,
+    enabled: true,
+    required: true,
+    lang: 'en',
+    nickname: 'Cinemeta',
+  },
+  {
+    url: MICO_LEAO_URL,
+    enabled: true,
+    lang: 'pt',
+    nickname: 'Mico-Leão Dublado',
+  },
+  { url: FENIXFLIX_URL, enabled: true, lang: 'pt', nickname: 'FenixFlix' },
+  {
+    url: IMDB_CATALOGS_URL,
+    enabled: true,
+    lang: 'en',
+    nickname: 'IMDB Catalogs',
+  },
+  { url: FROSTSTREAM_URL, enabled: true, lang: 'pt', nickname: 'FrostStream' },
+  {
+    url: TORRENTIO_BR_URL,
+    enabled: true,
+    lang: 'pt',
+    nickname: 'Torrentio Brasileiro',
+  },
+  { url: TORRENTIO_URL, enabled: true, lang: 'en', nickname: 'Torrentio' },
+  { url: BRAZUCA_URL, enabled: true, lang: 'pt', nickname: 'Brazuca Torrents' },
+  {
+    url: OPENSUBTITLES_URL,
+    enabled: true,
+    lang: 'pt',
+    nickname: 'OpenSubtitles v3',
+  },
+  { url: WATCHHUB_URL, enabled: true, lang: 'en', nickname: 'WatchHub' },
 ]
+
+/** Nome exibido de um addon (apelido do Sessão vence o nome do manifesto). */
+export function addonLabel(addon: InstalledAddon): string {
+  return addon.nickname ?? addon.manifest?.name ?? addonHost(addon.url)
+}
 
 /* ---------------------------------------------------------------------------
  * URL helpers
@@ -127,10 +216,13 @@ async function requestJson(base: string, path: string): Promise<unknown> {
 
   const task = (async () => {
     try {
-      const res = await fetch(`/api/stremio?u=${encodeURIComponent(base)}&p=${encodeURIComponent(path)}`, {
-        signal: withTimeout(7000),
-        headers: { accept: 'application/json' },
-      })
+      const res = await fetch(
+        `/api/stremio?u=${encodeURIComponent(base)}&p=${encodeURIComponent(path)}`,
+        {
+          signal: withTimeout(7000),
+          headers: { accept: 'application/json' },
+        },
+      )
       if (!res.ok) throw new Error(`proxy ${res.status}`)
       const data = await res.json()
       MEMORY.set(key, { at: Date.now(), value: data })
@@ -208,7 +300,10 @@ function resourceNames(manifest?: AddonManifest): string[] {
   )
 }
 
-export function addonSupports(addon: InstalledAddon, resource: 'catalog' | 'meta' | 'stream' | 'subtitles'): boolean {
+export function addonSupports(
+  addon: InstalledAddon,
+  resource: 'catalog' | 'meta' | 'stream' | 'subtitles',
+): boolean {
   return resourceNames(addon.manifest).includes(resource)
 }
 
@@ -222,10 +317,13 @@ export function isCatalogAddon(addon: InstalledAddon): boolean {
 
 const ALLOWED_TYPES: MediaType[] = ['movie', 'series']
 
+/** IDs aceitos: IMDb (`tt…`) e TMDB (`tmdb:…`, usado por addons brasileiros). */
+const ACCEPTED_ID = /^(tt\d{5,}|tmdb:\d+)$/
+
 function cleanMeta(meta: MetaPreview): MetaPreview | null {
   if (!meta || typeof meta.id !== 'string' || typeof meta.name !== 'string') return null
   if (!ALLOWED_TYPES.includes(meta.type)) return null
-  if (!meta.id.startsWith('tt')) return null
+  if (!ACCEPTED_ID.test(meta.id)) return null
   return meta
 }
 
@@ -277,7 +375,11 @@ export function interleave<T>(a: T[], b: T[], pattern: number[] = [0, 1, 0, 1, 0
   let index = 0
   while (queues[0].length || queues[1].length) {
     const queue = queues[pattern[index % pattern.length]] ?? queues[0]
-    const pick = queue.length ? queue.shift() : queues[0].length ? queues[0].shift() : queues[1].shift()
+    const pick = queue.length
+      ? queue.shift()
+      : queues[0].length
+        ? queues[0].shift()
+        : queues[1].shift()
     if (pick) out.push(pick)
     index += 1
     if (index > 400) break
@@ -326,15 +428,50 @@ function hasCatalog(addon: InstalledAddon, type: string, id: string): boolean {
 export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
   const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
   const core = enabled.find((addon) => hasCatalog(addon, 'movie', 'top')) ?? enabled[0]
-  if (!core) return []
-  const url = core.url
   const rows: CatalogRow[] = []
 
+  // Prateleiras em português primeiro: addons PT-BR (FenixFlix, Mico-Leão…).
+  for (const addon of enabled) {
+    if (addon.lang !== 'pt') continue
+    const catalogs = (addon.manifest?.catalogs ?? []).filter(
+      (catalog) =>
+        ALLOWED_TYPES.includes(catalog.type as MediaType) &&
+        !catalog.extraRequired?.length &&
+        !catalog.extra?.some((extra) => extra.isRequired),
+    )
+    for (const catalog of catalogs.slice(0, 2)) {
+      rows.push({
+        key: `pt-${addonHost(addon.url)}-${catalog.type}-${catalog.id}`,
+        title: catalog.name?.trim() || addonLabel(addon),
+        subtitle: 'Em português, dublado ou legendado',
+        addon: addon.url,
+        type: catalog.type as MediaType,
+        catalogId: catalog.id,
+      })
+    }
+  }
+
+  if (!core) return rows
+  const url = core.url
+
   if (hasCatalog(core, 'movie', 'top')) {
-    rows.push({ key: 'top10', title: 'Top 10 filmes hoje', addon: url, type: 'movie', catalogId: 'top', ranked: true })
+    rows.push({
+      key: 'top10',
+      title: 'Top 10 filmes hoje',
+      addon: url,
+      type: 'movie',
+      catalogId: 'top',
+      ranked: true,
+    })
   }
   if (hasCatalog(core, 'series', 'top')) {
-    rows.push({ key: 'series', title: 'Séries para maratonar', addon: url, type: 'series', catalogId: 'top' })
+    rows.push({
+      key: 'series',
+      title: 'Séries para maratonar',
+      addon: url,
+      type: 'series',
+      catalogId: 'top',
+    })
   }
   if (hasCatalog(core, 'movie', 'imdbRating')) {
     rows.push({
@@ -426,7 +563,8 @@ export async function searchMetas(
   if (!requests.length) return []
   const groups = await Promise.all(requests)
   // Alternate between addons/catalogs so results mix movies and series.
-  const merged = groups.length === 1 ? groups[0] : interleave(groups[0] ?? [], groups.slice(1).flat())
+  const merged =
+    groups.length === 1 ? groups[0] : interleave(groups[0] ?? [], groups.slice(1).flat())
   const unique = dedupeMetas(merged)
   return filterForProfile(unique, kids)
 }
@@ -447,11 +585,16 @@ export async function fetchMeta(
   const enabled = addons.filter(
     (addon) => addon.enabled && addon.manifest && addonSupports(addon, 'meta'),
   )
-  const attempts = enabled.length ? enabled : [{ url: CINEMETA_URL, enabled: true, manifest: undefined }]
+  const attempts = enabled.length
+    ? enabled
+    : [{ url: CINEMETA_URL, enabled: true, manifest: undefined }]
 
   for (const addon of attempts) {
     try {
-      const data = await requestJson(normalizeAddonUrl(addon.url) ?? addon.url, `/meta/${type}/${id}.json`)
+      const data = await requestJson(
+        normalizeAddonUrl(addon.url) ?? addon.url,
+        `/meta/${type}/${id}.json`,
+      )
       const meta = isRecord(data) ? (data as MetaResponse).meta : undefined
       if (meta && typeof meta.name === 'string') {
         return { ...meta, type }
@@ -505,14 +648,15 @@ export async function fetchSubtitles(
         const list = isRecord(data) ? (data as SubtitleResponse).subtitles : undefined
         if (!Array.isArray(list)) return []
         return list
-          .filter((item): item is { id?: string; url: string; lang?: string } =>
-            typeof item?.url === 'string',
+          .filter(
+            (item): item is { id?: string; url: string; lang?: string } =>
+              typeof item?.url === 'string',
           )
           .map((item, index) => ({
             id: `${addon.url}:${item.id ?? index}`,
             url: item.url,
             lang: (item.lang ?? 'en').toLowerCase(),
-            addonName: addon.manifest?.name ?? addonHost(addon.url),
+            addonName: addonLabel(addon),
           }))
       } catch {
         return []
@@ -530,8 +674,7 @@ export async function fetchSubtitles(
       return true
     })
     .sort((a, b) => {
-      const weight = (lang: string) =>
-        lang.startsWith('pt') ? 0 : lang.startsWith('en') ? 1 : 2
+      const weight = (lang: string) => (lang.startsWith('pt') ? 0 : lang.startsWith('en') ? 1 : 2)
       return weight(a.lang) - weight(b.lang)
     })
 }
@@ -560,30 +703,45 @@ export async function fetchStreams(
       ? `${id}:${season}:${episode}`
       : id
 
+  // Cada addon tem um teto próprio: um addon lento não segura o painel todo.
+  const deadline = <T>(task: Promise<T>, fallback: T, ms = 9000): Promise<T> =>
+    Promise.race([
+      task,
+      new Promise<T>((resolve) => {
+        setTimeout(() => resolve(fallback), ms)
+      }),
+    ])
+
   return Promise.all(
-    enabled.map(async (addon) => {
-      try {
-        const data = await requestJson(
-          normalizeAddonUrl(addon.url) ?? addon.url,
-          `/stream/${type}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
-        )
-        const streams = isRecord(data) && Array.isArray((data as { streams?: Stream[] }).streams)
-          ? ((data as { streams: Stream[] }).streams ?? [])
-          : []
-        return {
-          addonName: addon.manifest?.name ?? addonHost(addon.url),
-          addonUrl: addon.url,
-          streams,
-        }
-      } catch (error) {
-        return {
-          addonName: addon.manifest?.name ?? addonHost(addon.url),
-          addonUrl: addon.url,
-          streams: [],
-          error: error instanceof Error ? error.message : 'Falha ao consultar',
-        }
-      }
-    }),
+    enabled.map((addon) =>
+      deadline(
+        (async () => {
+          try {
+            const data = await requestJson(
+              normalizeAddonUrl(addon.url) ?? addon.url,
+              `/stream/${type}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
+            )
+            const streams =
+              isRecord(data) && Array.isArray((data as { streams?: Stream[] }).streams)
+                ? ((data as { streams: Stream[] }).streams ?? [])
+                : []
+            return {
+              addonName: addonLabel(addon),
+              addonUrl: addon.url,
+              streams,
+            }
+          } catch (error) {
+            return {
+              addonName: addonLabel(addon),
+              addonUrl: addon.url,
+              streams: [],
+              error: error instanceof Error ? error.message : 'Falha ao consultar',
+            }
+          }
+        })(),
+        { addonName: addonLabel(addon), addonUrl: addon.url, streams: [] },
+      ),
+    ),
   )
 }
 
@@ -605,7 +763,9 @@ export function groupSeasons(videos?: Video[]): { season: number; episodes: Vide
     .sort((a, b) => a[0] - b[0])
     .map(([season, episodes]) => ({
       season,
-      episodes: episodes.sort((a, b) => (a.episode ?? a.number ?? 0) - (b.episode ?? b.number ?? 0)),
+      episodes: episodes.sort(
+        (a, b) => (a.episode ?? a.number ?? 0) - (b.episode ?? b.number ?? 0),
+      ),
     }))
 }
 
@@ -617,7 +777,9 @@ export function episodeLabel(episode: Video): string {
 export function trailerFor(meta: MetaDetail): string | null {
   const fromStreams = meta.trailerStreams?.find((trailer) => !!trailer.ytId)?.ytId
   if (fromStreams) return fromStreams
-  const fromTrailers = meta.trailers?.find((trailer) => trailer.type === 'Trailer' && !!trailer.source)
+  const fromTrailers = meta.trailers?.find(
+    (trailer) => trailer.type === 'Trailer' && !!trailer.source,
+  )
   return fromTrailers?.source ?? null
 }
 

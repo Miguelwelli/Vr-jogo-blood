@@ -2,13 +2,30 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, Copy, ExternalLink, Loader2, Magnet, Play, RefreshCw, Server, Settings2 } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Copy,
+  ExternalLink,
+  Loader2,
+  Magnet,
+  Play,
+  RefreshCw,
+  Server,
+  Settings2,
+} from 'lucide-react'
 import { Sheet, PlayerModal } from './Modals'
 import { useToast } from './Toast'
 import { cn } from '@/lib/utils'
 import { useStore } from '@/lib/store'
 import { useAsync } from '@/lib/hooks'
-import { addonHost, addonSupports, fetchStreams, fetchSubtitles, type StreamGroup } from '@/lib/addons'
+import {
+  addonLabel,
+  addonSupports,
+  fetchStreams,
+  fetchSubtitles,
+  type StreamGroup,
+} from '@/lib/addons'
+import { isPortugueseStream, ptTagFor, ptWeight } from '@/lib/ptbr'
 import {
   copyText,
   isPlayableStream,
@@ -67,8 +84,9 @@ function cleanTitle(stream: Stream): string {
     .filter((line) => !isStatLine(line))
 
   const pick =
-    lines.find((line) => /S\d{2}\s?E\d{2}|\b(19|20)\d{2}\b|\d{3,4}p|\.(mkv|mp4|avi)\b/i.test(line)) ??
-    lines[0]
+    lines.find((line) =>
+      /S\d{2}\s?E\d{2}|\b(19|20)\d{2}\b|\d{3,4}p|\.(mkv|mp4|avi)\b/i.test(line),
+    ) ?? lines[0]
 
   const cleaned = stripEmoji(pick ?? '').replace(/\s*·\s*$/, '')
   return cleaned || 'Fonte'
@@ -103,8 +121,12 @@ export function StreamSheet({
   const { push } = useToast()
   const [playing, setPlaying] = useState<Stream | null>(null)
   const [onlyPlayable, setOnlyPlayable] = useState(false)
+  // Padrão do Sessão: catálogo em português.
+  const [ptOnly, setPtOnly] = useState(true)
 
-  const signature = addons.map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`).join('|')
+  const signature = addons
+    .map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`)
+    .join('|')
 
   const state = useAsync(
     () => fetchStreams(addons, type, id, season, episode),
@@ -113,7 +135,8 @@ export function StreamSheet({
   )
 
   const streamAddons = useMemo(
-    () => addons.filter((addon) => addon.enabled && addon.manifest && addonSupports(addon, 'stream')),
+    () =>
+      addons.filter((addon) => addon.enabled && addon.manifest && addonSupports(addon, 'stream')),
     [addons, signature],
   )
 
@@ -128,27 +151,65 @@ export function StreamSheet({
     [state.data],
   )
 
+  const langByUrl = useMemo(() => {
+    const map = new Map<string, string | undefined>()
+    addons.forEach((addon) => map.set(addon.url, addon.lang))
+    return map
+  }, [addons, signature])
+
+  const ptTotal = useMemo(
+    () =>
+      allGroups.reduce(
+        (count, group) =>
+          count +
+          group.streams.filter((stream) =>
+            isPortugueseStream(stream, langByUrl.get(group.addonUrl)),
+          ).length,
+        0,
+      ),
+    [allGroups, langByUrl],
+  )
+
+  const ptActive = ptOnly && ptTotal > 0
+
   // Addons que entregam link direto aparecem primeiro; o resto embaixo.
   const groups = useMemo(() => {
     const withPlayable = (group: StreamGroup) =>
       group.streams.some((stream) => isPlayableStream(stream))
-    const ordered =
-      onlyPlayable
-        ? allGroups
-            .map((group) => ({
-              ...group,
-              streams: group.streams.filter((stream) => isPlayableStream(stream)),
-            }))
-            .filter((group) => group.streams.length > 0)
-        : [...allGroups].sort((a, b) => Number(withPlayable(b)) - Number(withPlayable(a)))
-    // Fontes reproduzíveis primeiro dentro de cada addon (ordem estável).
-    return ordered.map((group) => ({
-      ...group,
-      streams: [...group.streams].sort(
-        (a, b) => Number(isPlayableStream(b)) - Number(isPlayableStream(a)),
-      ),
-    }))
-  }, [allGroups, onlyPlayable])
+    let ordered: StreamGroup[] = allGroups
+    if (ptActive) {
+      ordered = ordered
+        .map((group) => ({
+          ...group,
+          streams: group.streams.filter((stream) =>
+            isPortugueseStream(stream, langByUrl.get(group.addonUrl)),
+          ),
+        }))
+        .filter((group) => group.streams.length > 0)
+    }
+    if (onlyPlayable) {
+      ordered = ordered
+        .map((group) => ({
+          ...group,
+          streams: group.streams.filter((stream) => isPlayableStream(stream)),
+        }))
+        .filter((group) => group.streams.length > 0)
+    }
+    const sorted = [...ordered].sort((a, b) => Number(withPlayable(b)) - Number(withPlayable(a)))
+    // Português > reproduzível > resolução, dentro de cada addon.
+    return sorted.map((group) => {
+      const lang = langByUrl.get(group.addonUrl)
+      return {
+        ...group,
+        streams: [...group.streams].sort(
+          (a, b) =>
+            ptWeight(b, lang) - ptWeight(a, lang) ||
+            Number(isPlayableStream(b)) - Number(isPlayableStream(a)) ||
+            streamHeight(b) - streamHeight(a),
+        ),
+      }
+    })
+  }, [allGroups, ptActive, onlyPlayable, langByUrl])
 
   const playable = useMemo(
     () =>
@@ -160,16 +221,22 @@ export function StreamSheet({
   )
 
   const playableCount = useMemo(
-    () => allGroups.flatMap((group) => group.streams).filter((stream) => isPlayableStream(stream)).length,
+    () =>
+      allGroups.flatMap((group) => group.streams).filter((stream) => isPlayableStream(stream))
+        .length,
     [allGroups],
   )
 
   const total = groups.reduce((count, group) => count + group.streams.length, 0)
   const allTotal = allGroups.reduce((count, group) => count + group.streams.length, 0)
-  const hasTorrents = groups.some((group) => group.streams.some((stream) => isTorrentStream(stream)))
+  const hasTorrents = groups.some((group) =>
+    group.streams.some((stream) => isTorrentStream(stream)),
+  )
   const best = playable[0]
   const episodeTag =
-    type === 'series' && season !== undefined && episode !== undefined ? `T${season} · E${episode}` : null
+    type === 'series' && season !== undefined && episode !== undefined
+      ? `T${season} · E${episode}`
+      : null
 
   const streamTitle = [name, episodeTag].filter(Boolean).join(' ')
 
@@ -190,7 +257,10 @@ export function StreamSheet({
       window.open(`https://www.youtube.com/watch?v=${stream.ytId}`, '_blank', 'noopener,noreferrer')
       return
     }
-    push({ title: 'Fonte indisponível', description: 'Este addon não retornou um link reproduzível.' })
+    push({
+      title: 'Fonte indisponível',
+      description: 'Este addon não retornou um link reproduzível.',
+    })
   }
 
   const copyMagnet = (stream: Stream) => {
@@ -245,7 +315,11 @@ export function StreamSheet({
         open={open}
         onClose={onClose}
         wide
-        title={total > 0 ? `Assistir · ${total} fontes` : 'Assistir'}
+        title={
+          total > 0
+            ? `Assistir · ${total}${allTotal > total ? ` de ${allTotal}` : ''} ${total === 1 ? 'fonte' : 'fontes'}`
+            : 'Assistir'
+        }
         subtitle={[name, episodeTag, episodeName].filter(Boolean).join('  ·  ')}
       >
         <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 text-[11px] leading-4 text-ink-faint">
@@ -277,33 +351,56 @@ export function StreamSheet({
           </button>
         )}
 
-        {playableCount > 0 && allTotal > playableCount && (
-          <div className="mb-3 flex items-center gap-2">
+        {allTotal > 0 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setOnlyPlayable(false)}
+              onClick={() => setPtOnly((value) => !value)}
+              disabled={ptTotal === 0}
               className={cn(
-                'rounded-full border px-3 py-1 text-[11px] transition',
-                onlyPlayable
-                  ? 'border-white/[0.12] text-ink-faint hover:border-white/25 hover:text-ink'
-                  : 'border-amber-200/30 bg-amber-300/10 text-amber-100',
+                'rounded-full border px-3 py-1 text-[11px] transition disabled:cursor-not-allowed disabled:opacity-40',
+                ptActive
+                  ? 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100'
+                  : 'border-white/[0.12] text-ink-faint hover:border-white/25 hover:text-ink',
               )}
             >
-              Todas · {allTotal}
+              Português · {ptTotal}
             </button>
             <button
               type="button"
-              onClick={() => setOnlyPlayable(true)}
+              onClick={() => setOnlyPlayable((value) => !value)}
+              disabled={playableCount === 0}
               className={cn(
-                'rounded-full border px-3 py-1 text-[11px] transition',
+                'rounded-full border px-3 py-1 text-[11px] transition disabled:cursor-not-allowed disabled:opacity-40',
                 onlyPlayable
                   ? 'border-amber-200/30 bg-amber-300/10 text-amber-100'
                   : 'border-white/[0.12] text-ink-faint hover:border-white/25 hover:text-ink',
               )}
             >
-              Reproduzíveis no app · {playableCount}
+              No app · {playableCount}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPtOnly(false)
+                setOnlyPlayable(false)
+              }}
+              className={cn(
+                'rounded-full border px-3 py-1 text-[11px] transition',
+                !ptActive && !onlyPlayable
+                  ? 'border-amber-200/30 bg-amber-300/10 text-amber-100'
+                  : 'border-white/[0.12] text-ink-faint hover:border-white/25 hover:text-ink',
+              )}
+            >
+              Todas · {allTotal}
             </button>
           </div>
+        )}
+
+        {ptTotal === 0 && allTotal > 0 && (
+          <p className="mb-3 text-[11px] leading-4 text-ink-ghost">
+            Nenhuma fonte marcada como português neste título — mostrando todas as opções.
+          </p>
         )}
 
         {hasTorrents && (
@@ -357,12 +454,20 @@ export function StreamSheet({
           </div>
         ) : groups.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <p className="text-[13px] text-ink-dim">Nenhuma fonte encontrada para este título.</p>
+            <p className="text-[13px] text-ink-dim">
+              {allTotal > 0
+                ? 'Nenhuma fonte entra nos filtros escolhidos.'
+                : 'Nenhuma fonte encontrada para este título.'}
+            </p>
             <p className="max-w-sm text-[11.5px] leading-5 text-ink-ghost">
               Tente novamente em instantes ou adicione outro addon de fontes. Catálogos do IMDb
               costumam cobrir títulos mais recentes com atraso.
             </p>
-            <button type="button" onClick={state.reload} className="btn-ghost mt-2 h-9 px-4 text-[12px]">
+            <button
+              type="button"
+              onClick={state.reload}
+              className="btn-ghost mt-2 h-9 px-4 text-[12px]"
+            >
               <RefreshCw size={13} /> Atualizar
             </button>
           </div>
@@ -406,6 +511,7 @@ export function StreamSheet({
                 <ul className="space-y-1.5">
                   {group.streams.slice(0, 24).map((stream, index) => {
                     const facts = streamFacts(stream)
+                    const ptTag = ptTagFor(stream, langByUrl.get(group.addonUrl))
                     const torrent = isTorrentStream(stream)
                     const direct = !torrent && isPlayableStream(stream)
                     const external = !torrent && !direct && (!!stream.externalUrl || !!stream.ytId)
@@ -437,7 +543,12 @@ export function StreamSheet({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
-                              {facts.slice(0, 5).map((fact) => (
+                              {ptTag && (
+                                <span className="rounded border border-emerald-300/25 bg-emerald-300/[0.08] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-emerald-200/80">
+                                  {ptTag}
+                                </span>
+                              )}
+                              {facts.slice(0, 4).map((fact) => (
                                 <span
                                   key={fact}
                                   className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-ink-dim"
@@ -472,7 +583,8 @@ export function StreamSheet({
                                     ? { title: 'Link copiado', tone: 'success' }
                                     : {
                                         title: 'Não foi possível copiar',
-                                        description: 'Seu navegador bloqueou a área de transferência.',
+                                        description:
+                                          'Seu navegador bloqueou a área de transferência.',
                                         tone: 'error',
                                       },
                                 ),
@@ -492,7 +604,7 @@ export function StreamSheet({
             ))}
 
             <p className="pt-1 text-center text-[10.5px] text-ink-ghost">
-              {streamAddons.map((addon) => addon.manifest?.name ?? addonHost(addon.url)).join(' · ')}
+              {streamAddons.map((addon) => addonLabel(addon)).join(' · ')}
             </p>
           </div>
         )}

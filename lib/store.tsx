@@ -10,11 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import {
-  DEFAULT_ADDONS,
-  getManifest,
-  normalizeAddonUrl,
-} from './addons'
+import { DEFAULT_ADDONS, getManifest, normalizeAddonUrl } from './addons'
 import type {
   InstalledAddon,
   LibraryItem,
@@ -25,6 +21,9 @@ import type {
 } from './types'
 
 const STORAGE_KEY = 'sessao:state:v1'
+
+/** Incrementar reaplica o kit inicial apenas para quem nunca recebeu esta versão. */
+const SEED_VERSION = 10
 
 export const AVATAR_VARIANTS = ['sol', 'lua', 'onda', 'prisma', 'folha', 'fita'] as const
 export type AvatarVariant = (typeof AVATAR_VARIANTS)[number]
@@ -52,6 +51,8 @@ interface PersistedState {
   searches: Record<string, string[]>
   addons: InstalledAddon[]
   settings: Settings
+  /** Versão do kit inicial de addons já aplicada neste dispositivo. */
+  seed?: number
 }
 
 interface StoreValue extends PersistedState {
@@ -88,7 +89,26 @@ function freshState(): PersistedState {
     searches: {},
     addons: DEFAULT_ADDONS.map((addon) => ({ ...addon })),
     settings: { ...DEFAULT_SETTINGS },
+    seed: SEED_VERSION,
   }
+}
+
+function seedAddons(addons: InstalledAddon[], applied: number): InstalledAddon[] {
+  const withMeta = addons.map((addon) => {
+    const preset = DEFAULT_ADDONS.find((item) => item.url === addon.url)
+    if (!preset) return addon
+    return {
+      ...addon,
+      nickname: addon.nickname ?? preset.nickname,
+      lang: addon.lang ?? preset.lang,
+    }
+  })
+  if (applied >= SEED_VERSION) return withMeta
+  const installed = new Set(withMeta.map((addon) => addon.url))
+  return [
+    ...withMeta,
+    ...DEFAULT_ADDONS.filter((addon) => !installed.has(addon.url)).map((addon) => ({ ...addon })),
+  ]
 }
 
 function readState(): PersistedState {
@@ -101,11 +121,14 @@ function readState(): PersistedState {
       ...freshState(),
       ...parsed,
       profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
-      addons:
+      addons: seedAddons(
         Array.isArray(parsed.addons) && parsed.addons.length
           ? parsed.addons
           : DEFAULT_ADDONS.map((addon) => ({ ...addon })),
+        typeof parsed.seed === 'number' ? parsed.seed : 0,
+      ),
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
+      seed: SEED_VERSION,
     }
   } catch {
     return freshState()
@@ -175,7 +198,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const currentLibrary = useMemo(
-    () => (profile ? state.library[profile.id] ?? [] : []),
+    () => (profile ? (state.library[profile.id] ?? []) : []),
     [profile, state.library],
   )
 
@@ -323,7 +346,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!profile || value.length < 2) return
       setState((prev) => {
         const list = prev.searches[profile.id] ?? []
-        const next = [value, ...list.filter((item) => item.toLowerCase() !== value.toLowerCase())].slice(0, 8)
+        const next = [
+          value,
+          ...list.filter((item) => item.toLowerCase() !== value.toLowerCase()),
+        ].slice(0, 8)
         return { ...prev, searches: { ...prev.searches, [profile.id]: next } }
       })
     },
@@ -335,25 +361,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, searches: { ...prev.searches, [profile.id]: [] } }))
   }, [profile])
 
-  const installAddon = useCallback<StoreValue['installAddon']>(async (input) => {
-    const url = normalizeAddonUrl(input)
-    if (!url) return { ok: false, message: 'Informe uma URL de addon válida.' }
+  const installAddon = useCallback<StoreValue['installAddon']>(
+    async (input) => {
+      const url = normalizeAddonUrl(input)
+      if (!url) return { ok: false, message: 'Informe uma URL de addon válida.' }
 
-    if (state.addons.some((addon) => addon.url === url)) {
-      return { ok: false, message: 'Esse addon já está instalado.' }
-    }
+      if (state.addons.some((addon) => addon.url === url)) {
+        return { ok: false, message: 'Esse addon já está instalado.' }
+      }
 
-    try {
-      const manifest = await getManifest(url)
-      setState((prev) => ({
-        ...prev,
-        addons: [...prev.addons, { url, enabled: true, manifest }],
-      }))
-      return { ok: true, message: `${manifest.name} instalado.` }
-    } catch {
-      return { ok: false, message: 'Não foi possível ler o manifest desse addon.' }
-    }
-  }, [state.addons])
+      try {
+        const manifest = await getManifest(url)
+        setState((prev) => ({
+          ...prev,
+          addons: [...prev.addons, { url, enabled: true, manifest }],
+        }))
+        return { ok: true, message: `${manifest.name} instalado.` }
+      } catch {
+        return { ok: false, message: 'Não foi possível ler o manifest desse addon.' }
+      }
+    },
+    [state.addons],
+  )
 
   const removeAddon = useCallback<StoreValue['removeAddon']>((url) => {
     setState((prev) => ({
@@ -428,10 +457,10 @@ export function useStore(): StoreValue {
 
 export function useProfileProgress(): ProgressItem[] {
   const { profile, progress } = useStore()
-  return useMemo(() => (profile ? progress[profile.id] ?? [] : []), [profile, progress])
+  return useMemo(() => (profile ? (progress[profile.id] ?? []) : []), [profile, progress])
 }
 
 export function useProfileLibrary(): LibraryItem[] {
   const { profile, library } = useStore()
-  return useMemo(() => (profile ? library[profile.id] ?? [] : []), [profile, library])
+  return useMemo(() => (profile ? (library[profile.id] ?? []) : []), [profile, library])
 }

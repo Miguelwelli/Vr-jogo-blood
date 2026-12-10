@@ -23,6 +23,7 @@ import { useToast } from './Toast'
 import { useStore, useProfileProgress } from '@/lib/store'
 import { useAsync } from '@/lib/hooks'
 import {
+  addonLabel,
   addonSupports,
   coreAddonUrl,
   episodeLabel,
@@ -31,14 +32,7 @@ import {
   groupSeasons,
   trailerFor,
 } from '@/lib/addons'
-import {
-  cn,
-  formatRuntime,
-  genrePt,
-  genresOf,
-  ratingOf,
-  yearOf,
-} from '@/lib/utils'
+import { cn, formatRuntime, genrePt, genresOf, ratingOf, yearOf } from '@/lib/utils'
 import type { MediaType, MetaDetail, MetaPreview } from '@/lib/types'
 
 interface TitleDetailProps {
@@ -53,19 +47,30 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
   const progress = useProfileProgress()
   const { push } = useToast()
 
-  const signature = addons.map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`).join('|')
+  const signature = addons
+    .map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`)
+    .join('|')
   const metaState = useAsync(() => fetchMeta(addons, type, id), [signature, type, id])
   const meta = metaState.data
 
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [selected, setSelected] = useState<{ season?: number; episode?: number; episodeName?: string }>({})
+  const [selected, setSelected] = useState<{
+    season?: number
+    episode?: number
+    episodeName?: string
+  }>({})
   const [trailerOpen, setTrailerOpen] = useState(false)
   const [season, setSeason] = useState<number | null>(null)
   const autoOpened = useRef(false)
 
   const seasons = useMemo(() => groupSeasons(meta?.videos), [meta])
   const watched = useMemo(
-    () => new Set(progress.filter((item) => item.id === id && item.season !== undefined).map((item) => item.key)),
+    () =>
+      new Set(
+        progress
+          .filter((item) => item.id === id && item.season !== undefined)
+          .map((item) => item.key),
+      ),
     [progress, id],
   )
 
@@ -111,9 +116,11 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
       const genres = genresOf(meta)
       const core = coreAddonUrl(addons)
       const lists = await Promise.all(
-        genres.slice(0, 2).map((genre) =>
-          fetchCatalog({ addonUrl: core, type, catalogId: 'top', genre }).catch(() => []),
-        ),
+        genres
+          .slice(0, 2)
+          .map((genre) =>
+            fetchCatalog({ addonUrl: core, type, catalogId: 'top', genre }).catch(() => []),
+          ),
       )
       return lists
         .flat()
@@ -174,13 +181,19 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         ) : !meta || metaState.error ? (
           <div className="flex flex-col items-start gap-4 rounded-2xl border border-white/[0.08] bg-noir-900/80 p-8 backdrop-blur-xl">
             <p className="eyebrow">Catálogo</p>
-            <h1 className="font-serif text-3xl text-ink sm:text-4xl">Não encontramos este título</h1>
+            <h1 className="font-serif text-3xl text-ink sm:text-4xl">
+              Não encontramos este título
+            </h1>
             <p className="max-w-md text-[13px] leading-6 text-ink-faint">
               Seus addons não devolveram metadados para <span className="text-ink-dim">{id}</span>.
               Verifique a conexão ou tente outro título do catálogo.
             </p>
             <div className="flex gap-2">
-              <button type="button" onClick={metaState.reload} className="btn-ghost h-10 px-4 text-[12.5px]">
+              <button
+                type="button"
+                onClick={metaState.reload}
+                className="btn-ghost h-10 px-4 text-[12.5px]"
+              >
                 <RefreshCw size={13} /> Tentar novamente
               </button>
               <Link href="/" className="btn-accent h-10 px-4 text-[12.5px]">
@@ -217,7 +230,9 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                     <span className="flex items-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.05] px-2 py-1 text-[11px] font-semibold text-ink">
                       <Star size={10} className="text-amber-300" fill="currentColor" />
                       {rating}
-                      <span className="text-[9px] font-medium uppercase tracking-wide text-ink-ghost">IMDb</span>
+                      <span className="text-[9px] font-medium uppercase tracking-wide text-ink-ghost">
+                        IMDb
+                      </span>
                     </span>
                   )}
                   {meta.runtime && <span>{formatRuntime(meta.runtime)}</span>}
@@ -231,7 +246,11 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                  <button type="button" onClick={primaryPlay} className="btn-accent h-11 px-6 text-[13.5px]">
+                  <button
+                    type="button"
+                    onClick={primaryPlay}
+                    className="btn-accent h-11 px-6 text-[13.5px]"
+                  >
                     <Play size={15} fill="currentColor" />
                     {type === 'series' ? 'Assistir T1 E1' : 'Assistir'}
                   </button>
@@ -291,7 +310,10 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                   <Fact label="País" value={meta.country} />
                   {meta.awards && <Fact label="Prêmios" value={meta.awards} />}
                   {meta.released && (
-                    <Fact label="Estreia" value={new Date(meta.released).toLocaleDateString('pt-BR')} />
+                    <Fact
+                      label="Estreia"
+                      value={new Date(meta.released).toLocaleDateString('pt-BR')}
+                    />
                   )}
                 </div>
               </div>
@@ -306,7 +328,8 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                         <h2 className="section-title">Episódios</h2>
                         <p className="mt-1 text-[12px] text-ink-faint">
                           {activeSeason.episodes.length}{' '}
-                          {activeSeason.episodes.length === 1 ? 'episódio' : 'episódios'} nesta temporada
+                          {activeSeason.episodes.length === 1 ? 'episódio' : 'episódios'} nesta
+                          temporada
                         </p>
                       </div>
                       <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
@@ -338,7 +361,11 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                             <button
                               type="button"
                               onClick={() =>
-                                play({ season: episode.season, episode: number, name: episode.name })
+                                play({
+                                  season: episode.season,
+                                  episode: number,
+                                  name: episode.name,
+                                })
                               }
                               className="group/ep flex w-full gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2 text-left transition hover:border-white/[0.15] hover:bg-white/[0.05] sm:gap-4"
                             >
@@ -357,7 +384,9 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                               <span className="min-w-0 flex-1 py-1 pr-2">
                                 <span className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-ink-ghost">
                                   {episodeLabel(episode)}
-                                  {episode.runtime && <span className="text-ink-ghost">· {episode.runtime}</span>}
+                                  {episode.runtime && (
+                                    <span className="text-ink-ghost">· {episode.runtime}</span>
+                                  )}
                                   {seen && (
                                     <span className="ml-auto flex items-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-1.5 py-0.5 text-[9px] text-emerald-200/80">
                                       <Check size={8} /> Visto
@@ -402,7 +431,11 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                     </p>
                   </div>
                   <div className="px-5 py-4">
-                    <button type="button" onClick={primaryPlay} className="btn-accent h-10 w-full text-[12.5px]">
+                    <button
+                      type="button"
+                      onClick={primaryPlay}
+                      className="btn-accent h-10 w-full text-[12.5px]"
+                    >
                       <Play size={14} fill="currentColor" />
                       Ver fontes disponíveis
                     </button>
@@ -410,9 +443,12 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                     <ul className="mt-4 space-y-2">
                       {streamAddons.length ? (
                         streamAddons.map((addon) => (
-                          <li key={addon.url} className="flex items-center gap-2 text-[11.5px] text-ink-dim">
+                          <li
+                            key={addon.url}
+                            className="flex items-center gap-2 text-[11.5px] text-ink-dim"
+                          >
                             <span className="size-1.5 rounded-full bg-emerald-300/80" />
-                            {addon.manifest?.name}
+                            {addonLabel(addon)}
                             <span className="ml-auto text-[10px] text-ink-ghost">fontes</span>
                           </li>
                         ))
@@ -446,9 +482,14 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
 
             {(similar.data?.length ?? 0) > 0 && (
               <div className="-mx-4 mt-10 sm:-mx-6 lg:-mx-10">
-                <Row title="Títulos parecidos" subtitle={`Mais de ${genres.map(genrePt).slice(0, 2).join(' e ') || 'catálogo'}`}>
+                <Row
+                  title="Títulos parecidos"
+                  subtitle={`Mais de ${genres.map(genrePt).slice(0, 2).join(' e ') || 'catálogo'}`}
+                >
                   <ScrollRow label="Títulos parecidos">
-                    {similar.data?.map((item) => <PosterCard key={`${item.type}:${item.id}`} meta={item} />)}
+                    {similar.data?.map((item) => (
+                      <PosterCard key={`${item.type}:${item.id}`} meta={item} />
+                    ))}
                   </ScrollRow>
                 </Row>
               </div>
@@ -471,9 +512,12 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
       />
 
       {trailerOpen && trailer && (
-        <TrailerModal ytId={trailer} title={meta?.name ?? ''} onClose={() => setTrailerOpen(false)} />
+        <TrailerModal
+          ytId={trailer}
+          title={meta?.name ?? ''}
+          onClose={() => setTrailerOpen(false)}
+        />
       )}
-
     </div>
   )
 }

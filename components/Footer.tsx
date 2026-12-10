@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BrandMark } from './Brand'
-import { addonHost } from '@/lib/addons'
+import { addonHost, addonLabel } from '@/lib/addons'
 import type { InstalledAddon } from '@/lib/types'
 
 export function Footer({ addons }: { addons: InstalledAddon[] }) {
@@ -24,20 +24,58 @@ export function Footer({ addons }: { addons: InstalledAddon[] }) {
           <div>
             <p className="eyebrow mb-3">Explorar</p>
             <ul className="space-y-2 text-[12.5px] text-ink-dim">
-              <li><Link className="transition hover:text-ink" href="/">Início</Link></li>
-              <li><Link className="transition hover:text-ink" href="/buscar">Buscar</Link></li>
-              <li><Link className="transition hover:text-ink" href="/minha-lista">Minha lista</Link></li>
-              <li><Link className="transition hover:text-ink" href="/explorar?type=movie&catalog=top&title=Filmes">Filmes</Link></li>
-              <li><Link className="transition hover:text-ink" href="/explorar?type=series&catalog=top&title=Séries">Séries</Link></li>
+              <li>
+                <Link className="transition hover:text-ink" href="/">
+                  Início
+                </Link>
+              </li>
+              <li>
+                <Link className="transition hover:text-ink" href="/buscar">
+                  Buscar
+                </Link>
+              </li>
+              <li>
+                <Link className="transition hover:text-ink" href="/minha-lista">
+                  Minha lista
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="transition hover:text-ink"
+                  href="/explorar?type=movie&catalog=top&title=Filmes"
+                >
+                  Filmes
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="transition hover:text-ink"
+                  href="/explorar?type=series&catalog=top&title=Séries"
+                >
+                  Séries
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div>
             <p className="eyebrow mb-3">Aplicativo</p>
             <ul className="space-y-2 text-[12.5px] text-ink-dim">
-              <li><Link className="transition hover:text-ink" href="/perfil">Perfis</Link></li>
-              <li><Link className="transition hover:text-ink" href="/addons">Addons</Link></li>
-              <li><Link className="transition hover:text-ink" href="/perfis">Trocar de perfil</Link></li>
+              <li>
+                <Link className="transition hover:text-ink" href="/perfil">
+                  Perfis
+                </Link>
+              </li>
+              <li>
+                <Link className="transition hover:text-ink" href="/addons">
+                  Addons
+                </Link>
+              </li>
+              <li>
+                <Link className="transition hover:text-ink" href="/perfis">
+                  Trocar de perfil
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -48,8 +86,10 @@ export function Footer({ addons }: { addons: InstalledAddon[] }) {
                 active.slice(0, 4).map((addon) => (
                   <li key={addon.url} className="truncate">
                     <span className="mr-1.5 inline-block size-1.5 rounded-full bg-amber-300/80 align-middle" />
-                    {addon.manifest?.name}
-                    <span className="ml-1.5 text-[10.5px] text-ink-ghost">{addonHost(addon.url)}</span>
+                    {addonLabel(addon)}
+                    <span className="ml-1.5 text-[10.5px] text-ink-ghost">
+                      {addonHost(addon.url)}
+                    </span>
                   </li>
                 ))
               ) : (
@@ -61,8 +101,8 @@ export function Footer({ addons }: { addons: InstalledAddon[] }) {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-white/[0.06] pt-5 text-[11px] leading-5 text-ink-ghost sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} Sessão. Metadados fornecidos por addons de terceiros (Cinemeta,
-            IMDb). O Sessão não hospeda nem distribui conteúdo.
+            © {new Date().getFullYear()} Sessão. Metadados fornecidos por addons de terceiros
+            (Cinemeta, IMDb). O Sessão não hospeda nem distribui conteúdo.
           </p>
           <p className="shrink-0 font-serif text-[13px] italic text-ink-faint">cinema sem fim</p>
         </div>
