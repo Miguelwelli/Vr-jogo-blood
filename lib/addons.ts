@@ -34,6 +34,12 @@ export const HDHUB_URL = 'https://hdhub.thevolecitor.qzz.io'
 export const VEYRA_URL = 'https://veyra.shardweb.app'
 export const FLIX_STREAMS_FREE_URL = 'https://free.flixnest.app'
 
+/**
+ * Addons que instalam fontes boas mas cujo catálogo não abre sem configuração
+ * (o Veyra responde 404 no catálogo público). Ficam fora das prateleiras da home.
+ */
+const NO_SHELVES = new Set<string>([VEYRA_URL])
+
 export interface RecommendedAddon {
   url: string
   name: string
@@ -546,7 +552,7 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
   // Prateleiras em português primeiro: addons PT-BR (FenixFlix, Mico-Leão…).
   try {
     for (const addon of enabled) {
-      if (addon.lang !== 'pt') continue
+      if (addon.lang !== 'pt' || NO_SHELVES.has(addon.url)) continue
       const catalogs = (addon.manifest?.catalogs ?? []).filter(
         (catalog) =>
           ALLOWED_TYPES.includes(catalog.type as MediaType) &&
