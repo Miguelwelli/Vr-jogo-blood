@@ -19,6 +19,7 @@ export const IMDB_CATALOGS_URL = 'https://1fe84bc728af-imdb-catalogs.baby-beamup
 export const MICO_LEAO_URL = 'https://27a5b2bfe3c0-stremio-brazilian-addon.baby-beamup.club'
 export const FENIXFLIX_URL = 'https://fenixflix.fenixhub.online'
 export const FROSTSTREAM_URL = 'https://froststream.cc'
+export const BXSTREAMS_URL = 'https://bxteam.cloud'
 export const BRAZUCA_URL = 'https://94c8cb9f702d-brazuca-torrents.baby-beamup.club'
 export const TORRENT_CATALOGS_URL = 'https://torrent-catalogs.strem.fun'
 export const YASTREAM_URL = 'https://yastream.tamthai.de'
@@ -39,10 +40,17 @@ export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
       'Filmes, séries, novelas e animes dublados e legendados em português, com link direto.',
   },
   {
+    url: BXSTREAMS_URL,
+    name: 'BXStreams',
+    tag: 'PT-BR',
+    description: 'Filmes, séries e doramas dublados com link .mp4 direto — sem seeds.',
+  },
+  {
     url: FROSTSTREAM_URL,
     name: 'FrostStream',
-    tag: 'PT-BR',
-    description: 'Fontes brasileiras de reprodução rápida, além de canais de TV ao vivo.',
+    tag: 'Requer conta',
+    description:
+      'Só entrega fontes depois de criar conta em froststream.cc; sem login, abre o painel do site.',
   },
   {
     url: MICO_LEAO_URL,
@@ -113,7 +121,7 @@ export const DEFAULT_ADDONS: InstalledAddon[] = [
     lang: 'en',
     nickname: 'IMDB Catalogs',
   },
-  { url: FROSTSTREAM_URL, enabled: true, lang: 'pt', nickname: 'FrostStream' },
+  { url: BXSTREAMS_URL, enabled: true, lang: 'pt', nickname: 'BXStreams' },
   {
     url: TORRENTIO_BR_URL,
     enabled: true,

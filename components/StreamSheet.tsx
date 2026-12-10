@@ -28,7 +28,9 @@ import {
 import { isPortugueseStream, ptTagFor, ptWeight } from '@/lib/ptbr'
 import {
   copyText,
+  isExternalOnlyStream,
   isPlayableStream,
+  isPromoStream,
   isTorrentStream,
   magnetFor,
   streamHeight,
@@ -146,8 +148,16 @@ export function StreamSheet({
     { enabled: open },
   )
 
+  // Addons brasileiros embutem propaganda/convite de Discord/aviso de login na
+  // lista de streams: nada disso é fonte de vídeo.
   const allGroups = useMemo(
-    () => (state.data ?? []).filter((group) => group.streams.length > 0),
+    () =>
+      (state.data ?? [])
+        .map((group) => ({
+          ...group,
+          streams: group.streams.filter((stream) => !isPromoStream(stream)),
+        }))
+        .filter((group) => group.streams.length > 0),
     [state.data],
   )
 
@@ -515,6 +525,7 @@ export function StreamSheet({
                     const torrent = isTorrentStream(stream)
                     const direct = !torrent && isPlayableStream(stream)
                     const external = !torrent && !direct && (!!stream.externalUrl || !!stream.ytId)
+                    const externalOnly = isExternalOnlyStream(stream)
                     return (
                       <li
                         key={`${group.addonUrl}-${index}`}
@@ -528,7 +539,9 @@ export function StreamSheet({
                               ? 'Copiar magnet desta fonte'
                               : direct
                                 ? 'Assistir agora'
-                                : 'Abrir a fonte'
+                                : externalOnly
+                                  ? 'Abrir no site do addon'
+                                  : 'Abrir a fonte'
                           }
                           className="flex min-w-0 flex-1 items-center gap-3 rounded-l-xl px-3 py-2.5 text-left"
                         >
@@ -543,6 +556,11 @@ export function StreamSheet({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
+                              {externalOnly && (
+                                <span className="rounded border border-white/[0.14] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-ink-faint">
+                                  Site externo
+                                </span>
+                              )}
                               {ptTag && (
                                 <span className="rounded border border-emerald-300/25 bg-emerald-300/[0.08] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-emerald-200/80">
                                   {ptTag}

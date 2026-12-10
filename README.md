@@ -50,7 +50,7 @@ O app nasce com dez addons, com prioridade para conteúdo em português:
 | Mico-Leão Dublado 🇧🇷 | catálogo de filmes dublados, por gênero |
 | FenixFlix | catálogo PT-BR + links diretos (filmes, séries, novelas, animes) |
 | IMDB Catalogs | listas temáticas do IMDb |
-| FrostStream | fontes brasileiras e canais de TV ao vivo |
+| BXStreams | filmes, séries e doramas dublados com `.mp4` direto |
 | Torrentio Brasileiro | Torrentio pré-configurado para provedores dublados (P2P) |
 | Torrentio | fontes gerais (P2P) |
 | Brazuca Torrents | torrents nacionais (P2P) |
@@ -59,6 +59,10 @@ O app nasce com dez addons, com prioridade para conteúdo em português:
 
 Todos entram uma única vez (marcador `seed` no estado local): se você remover ou desativar um
 deles, ele não volta. Qualquer addon pode ser trocado em **Addons**.
+
+> **FrostStream** ficou de fora do kit: sem uma conta em `froststream.cc` ele não devolve fonte —
+> responde com um link para o painel do site. Dá para instalar pela lista de recomendados se você
+> tiver conta; o Sessão continua escondendo esse aviso da lista de fontes.
 
 ### Estrutura
 
@@ -91,6 +95,7 @@ similares, públicos ou instâncias próprias), de addons de canais e de coleç�
 | `url` terminando em `.m3u8` (ou marcada como HLS) | player com `hls.js`; fallback automático se a URL não tiver extensão |
 | `url` `.mp4` / `.webm` / `.m4v` | reprodução progressiva direta |
 | `url` sem extensão | tenta progressivo; se o `<video>` recusar, tenta HLS automaticamente |
+| `url` em `http://` | tenta primeiro como veio e depois reescreve para `https://` (mixed content bloqueia mídia http em página https) |
 | `infoHash` / `magnet:` | não toca no navegador: o painel copia o magnet e abre o título no Stremio |
 | `ytId` / `externalUrl` | abre no site de origem |
 
@@ -102,6 +107,8 @@ toque.
 
 O catálogo e as fontes são priorizados em PT-BR:
 
+- Linhas que são propaganda, convite de Discord ou aviso de login ("apoie o projeto", "não
+  autenticado") são descartadas: nunca abrem site de terceiro no lugar do vídeo.
 - Fontes marcadas como **Dublado**, **Dual**, **PT-BR** ou **Legendado** ganham selo na lista e
   aparecem no topo; as prateleiras de addons brasileiros abrem a página inicial.
 - O filtro **Português · N** vem ligado: só entram fontes com áudio ou legenda em português.

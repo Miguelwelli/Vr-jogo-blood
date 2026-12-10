@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Captions, ExternalLink, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useBodyLock } from '@/lib/hooks'
-import { cn, isHlsUrl, srtToVtt, subtitleLanguageName } from '@/lib/utils'
+import { cn, httpsVariant, isHlsUrl, srtToVtt, subtitleLanguageName } from '@/lib/utils'
 import type { SubtitleTrack } from '@/lib/addons'
 
 /* -------------------------------------------------------------------------- */
@@ -93,7 +93,8 @@ export function PlayerModal({
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-  const [triedHls, setTriedHls] = useState(false)
+  // 0: link como veio · 1: mesmo link como HLS · 2: versão https (mixed content)
+  const [attempt, setAttempt] = useState(0)
   const [captionsOpen, setCaptionsOpen] = useState(false)
   const [captionUrl, setCaptionUrl] = useState<string | null>(null)
   const [activeCaption, setActiveCaption] = useState<string | null>(null)
@@ -102,13 +103,21 @@ export function PlayerModal({
   const hlsRef = useRef<{ destroy: () => void } | null>(null)
   useBodyLock(true)
 
+  // Link http:// em página https é bloqueado pelo navegador: a última
+  // tentativa troca para https:// (muitos servidores atendem nos dois).
+  const upgraded = attempt === 2 ? httpsVariant(src) ?? src : src
+
+  useEffect(() => {
+    setAttempt(0)
+  }, [src])
+
   // Carrega a fonte: HLS quando o link pede, progressivo no resto. Se o
   // <video> recusar um link sem extensão, tentamos de novo como HLS.
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
     let cancelled = false
-    const wantsHls = isHlsUrl(src) || triedHls
+    const wantsHls = isHlsUrl(upgraded) || attempt === 1
     const nativeHls = video.canPlayType('application/vnd.apple.mpegurl') !== ''
 
     setError(null)
@@ -123,7 +132,7 @@ export function PlayerModal({
           return
         }
         const hls = new Hls({ maxBufferLength: 30, enableWorker: true })
-        hls.loadSource(src)
+        hls.loadSource(upgraded)
         hls.attachMedia(video)
         hls.on(Hls.Events.ERROR, (_, data) => {
           if (!data.fatal) return
@@ -137,7 +146,7 @@ export function PlayerModal({
     if (wantsHls && !nativeHls) {
       attachHls()
     } else {
-      video.src = src
+      video.src = upgraded
     }
 
     return () => {
@@ -145,7 +154,7 @@ export function PlayerModal({
       hlsRef.current?.destroy()
       hlsRef.current = null
     }
-  }, [src, triedHls, reloadKey])
+  }, [src, upgraded, attempt, reloadKey])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -225,7 +234,7 @@ export function PlayerModal({
         </div>
 
         <video
-          key={reloadKey}
+          key={`${reloadKey}-${attempt}`}
           ref={videoRef}
           controls
           playsInline
@@ -244,9 +253,21 @@ export function PlayerModal({
           onPause={() => setPlaying(false)}
           onError={(event) => {
             const code = event.currentTarget.error?.code
-            // link sem extensão que na verdade é HLS: tenta uma vez
-            if (!isHlsUrl(src) && !triedHls) {
-              setTriedHls(true)
+            // 1) link sem extensão que na verdade é HLS
+            // 2) link http:// bloqueado por mixed content: tenta https
+            const canHls = !isHlsUrl(src)
+            const nextAttempt =
+              attempt === 0
+                ? canHls
+                  ? 1
+                  : httpsVariant(src)
+                    ? 2
+                    : null
+                : attempt === 1 && httpsVariant(src)
+                  ? 2
+                  : null
+            if (nextAttempt !== null) {
+              setAttempt(nextAttempt)
               return
             }
             setLoading(false)
@@ -293,7 +314,7 @@ export function PlayerModal({
                 type="button"
                 onClick={() => {
                   setError(null)
-                  setTriedHls(false)
+                  setAttempt(0)
                   setReloadKey((key) => key + 1)
                 }}
                 className="btn-ghost h-9 px-4 text-[12px]"
@@ -301,7 +322,7 @@ export function PlayerModal({
                 <RotateCcw size={13} /> Tentar novamente
               </button>
               <a
-                href={src}
+                href={upgraded}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-ghost h-9 px-4 text-[12px]"

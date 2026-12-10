@@ -205,6 +205,49 @@ export function isPlayableStream(stream: {
   return !/^magnet:/i.test(stream.url ?? '')
 }
 
+/**
+ * "Fontes" que na verdade são propaganda, convite de Discord ou aviso de
+ * login. Addons brasileiros costumam embutir isso na lista de streams —
+ * clicar levava o usuário para fora do app sem aviso.
+ */
+const PROMO_TEXT =
+  /(apoie|apoiar|an[uú]ncio|advert|discord|telegram|whatsapp|pix|doa[çc][ãa]o|n[ãa]o autenticado|not authenticated|autentica[çc][ãa]o|requer login|requer conta|fa[çc]a login|clique aqui|seja premium|assine)/i
+
+export function isPromoStream(stream: {
+  url?: string
+  infoHash?: string
+  externalUrl?: string
+  ytId?: string
+  name?: string
+  title?: string
+  description?: string
+}): boolean {
+  // Só descarta quando não há mídia de verdade na linha.
+  if (isHttpUrl(stream.url) || stream.infoHash || stream.ytId) return false
+  if (!stream.externalUrl) return false
+  const text = `${stream.name ?? ''} ${stream.title ?? ''} ${stream.description ?? ''}`
+  return PROMO_TEXT.test(text)
+}
+
+/** Link externo de verdade (ex.: "onde assistir" do WatchHub). */
+export function isExternalOnlyStream(stream: {
+  url?: string
+  infoHash?: string
+  externalUrl?: string
+  ytId?: string
+}): boolean {
+  return !!stream.externalUrl && !isHttpUrl(stream.url) && !stream.infoHash && !stream.ytId
+}
+
+/**
+ * Página https → mídia http:// é bloqueada pelo navegador (mixed content).
+ * Alguns addons entregam `http://` de servidores que também atendem em TLS.
+ */
+export function httpsVariant(url: string): string | null {
+  if (!/^http:\/\//i.test(url)) return null
+  return url.replace(/^http:\/\//i, 'https://')
+}
+
 /** Extrai a altura (1080, 720…) do nome/título da fonte, para escolher a melhor. */
 export function streamHeight(stream: { name?: string; title?: string }): number {
   const text = `${stream.name ?? ''} ${stream.title ?? ''}`

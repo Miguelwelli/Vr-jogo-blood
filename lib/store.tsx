@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { DEFAULT_ADDONS, getManifest, normalizeAddonUrl } from './addons'
+import { DEFAULT_ADDONS, FROSTSTREAM_URL, getManifest, normalizeAddonUrl } from './addons'
 import type {
   InstalledAddon,
   LibraryItem,
@@ -23,7 +23,7 @@ import type {
 const STORAGE_KEY = 'sessao:state:v1'
 
 /** Incrementar reaplica o kit inicial apenas para quem nunca recebeu esta versão. */
-const SEED_VERSION = 10
+const SEED_VERSION = 11
 
 export const AVATAR_VARIANTS = ['sol', 'lua', 'onda', 'prisma', 'folha', 'fita'] as const
 export type AvatarVariant = (typeof AVATAR_VARIANTS)[number]
@@ -94,7 +94,10 @@ function freshState(): PersistedState {
 }
 
 function seedAddons(addons: InstalledAddon[], applied: number): InstalledAddon[] {
-  const withMeta = addons.map((addon) => {
+  // v11: FrostStream só entrega fonte com conta no site — sai do kit inicial.
+  const base =
+    applied > 0 && applied < 11 ? addons.filter((addon) => addon.url !== FROSTSTREAM_URL) : addons
+  const withMeta = base.map((addon) => {
     const preset = DEFAULT_ADDONS.find((item) => item.url === addon.url)
     if (!preset) return addon
     return {
