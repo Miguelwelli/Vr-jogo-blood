@@ -1,15 +1,26 @@
 'use client'
 
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowUpRight, Loader2, Search, Sparkles, X } from 'lucide-react'
-import { PosterCard } from '@/components/TitleRow'
+import { Loader2, Mic, Play, Search, X } from 'lucide-react'
 import { Footer } from '@/components/Footer'
 import { useStore } from '@/lib/store'
 import { useAsync, useDebounced } from '@/lib/hooks'
-import { searchMetas } from '@/lib/addons'
+import { useToast } from '@/components/Toast'
+import { CINEMETA_URL, fetchCatalog, interleave, searchMetas } from '@/lib/addons'
 import { cn, genrePt } from '@/lib/utils'
+import type { MetaPreview } from '@/lib/types'
+
+interface SpeechRecognitionLike {
+  lang: string
+  interimResults: boolean
+  maxAlternatives: number
+  start: () => void
+  onresult: ((event: { results?: { [index: number]: { [index: number]: { transcript: string } } } }) => void) | null
+  onend: (() => void) | null
+  onerror: (() => void) | null
+}
 
 const GENRE_TILES = [
   { genre: 'Action', label: 'Ação' },
@@ -30,13 +41,59 @@ const FILTERS = [
   { id: 'series', label: 'Séries' },
 ] as const
 
+function thumbFor(meta: MetaPreview): string | undefined {
+  return meta.background ?? meta.poster
+}
+
+function MetaRow({ meta }: { meta: MetaPreview }) {
+  const href = `/titulo/${meta.type}/${encodeURIComponent(meta.id)}`
+  return (
+    <div className="flex items-center gap-3.5 py-3">
+      <Link href={href} className="shrink-0">
+        <span className="block h-[78px] w-[138px] overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.04]">
+          {thumbFor(meta) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={thumbFor(meta)}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-[10px] text-ink-ghost">
+              sem arte
+            </span>
+          )}
+        </span>
+      </Link>
+      <Link href={href} className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold leading-5 text-ink">{meta.name}</span>
+        {(meta.releaseInfo || meta.year) && (
+          <span className="mt-1 block text-[11.5px] text-ink-faint">
+            {meta.type === 'series' ? 'Série' : 'Filme'} · {meta.releaseInfo ?? meta.year}
+          </span>
+        )}
+      </Link>
+      <Link
+        href={`${href}?assistir=1`}
+        aria-label={`Assistir ${meta.name}`}
+        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/[0.14] text-ink transition hover:border-amber-200/50 hover:bg-amber-300/10 hover:text-amber-100"
+      >
+        <Play size={15} fill="currentColor" />
+      </Link>
+    </div>
+  )
+}
+
 function SearchView() {
   const router = useRouter()
   const params = useSearchParams()
-  const { addons, profile, searches, addRecentSearch, clearSearches } = useStore()
+  const { push } = useToast()
+  const { addons, profile, searches, addRecentSearch, removeRecentSearch, clearSearches } = useStore()
   const initial = params.get('q') ?? ''
   const [query, setQuery] = useState(initial)
   const [filter, setFilter] = useState<'all' | 'movie' | 'series'>('all')
+  const [listening, setListening] = useState(false)
   const debounced = useDebounced(query, 400)
   const inputRef = useRef<HTMLInputElement>(null)
   const recent = profile ? searches[profile.id] ?? [] : []
@@ -47,6 +104,18 @@ function SearchView() {
     () => searchMetas(addons, debounced, filter, profile?.kids),
     [debounced, filter, signature, profile?.kids],
     { enabled: debounced.trim().length >= 2 },
+  )
+
+  // Vitrine da tela inicial da busca: o que está em alta no Cinemeta.
+  const trending = useAsync(
+    async () => {
+      const [movies, series] = await Promise.all([
+        fetchCatalog({ addonUrl: CINEMETA_URL, type: 'movie', apiType: 'movie', catalogId: 'top' }).catch(() => []),
+        fetchCatalog({ addonUrl: CINEMETA_URL, type: 'series', apiType: 'series', catalogId: 'top' }).catch(() => []),
+      ])
+      return interleave(movies, series).slice(0, 8)
+    },
+    [signature],
   )
 
   useEffect(() => {
@@ -64,182 +133,216 @@ function SearchView() {
     if (window.innerWidth >= 768) inputRef.current?.focus()
   }, [])
 
+  const voiceSupported = useMemo(() => {
+    if (typeof window === 'undefined') return false
+    const scope = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }
+    return Boolean(scope.SpeechRecognition || scope.webkitSpeechRecognition)
+  }, [])
+
+  const startVoice = useCallback(() => {
+    const scope = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike
+    }
+    const Recognition = scope.SpeechRecognition ?? scope.webkitSpeechRecognition
+    if (!Recognition) {
+      push({ title: 'Sem busca por voz', description: 'Este navegador não tem ditado. Digite o título.' })
+      return
+    }
+    try {
+      const recognition = new Recognition()
+      recognition.lang = 'pt-BR'
+      recognition.interimResults = false
+      recognition.maxAlternatives = 1
+      recognition.onresult = (event) => {
+        const said = event.results?.[0]?.[0]?.transcript ?? ''
+        if (said) setQuery(said)
+      }
+      recognition.onend = () => setListening(false)
+      recognition.onerror = () => setListening(false)
+      setListening(true)
+      recognition.start()
+    } catch {
+      setListening(false)
+      push({ title: 'Não deu para ouvir', description: 'Permita o microfone e tente de novo.' })
+    }
+  }, [push])
+
   const count = results.data?.length ?? 0
   const showResults = debounced.trim().length >= 2
   const genres = useMemo(() => GENRE_TILES.map((item) => ({ ...item, label: genrePt(item.genre) })), [])
 
   return (
     <div className="page-glow min-h-screen">
-      <div className="mx-auto max-w-[1360px] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 lg:px-10">
-        <p className="eyebrow">Busca</p>
-        <h1 className="mt-2 max-w-2xl font-serif text-[36px] leading-[1.05] tracking-tight text-ink sm:text-[46px]">
-          O que vamos <em className="text-amber-300">assistir</em> hoje?
-        </h1>
-
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="group relative flex h-12 w-full items-center gap-3 rounded-full border border-white/[0.1] bg-white/[0.04] px-5 transition-colors focus-within:border-amber-300/40 focus-within:bg-white/[0.07] sm:max-w-xl">
-            <Search size={17} className="shrink-0 text-ink-faint" />
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  router.replace(`/buscar?q=${encodeURIComponent(query)}`)
-                  addRecentSearch(query)
-                }
+      <div className="mx-auto max-w-[720px] px-4 pb-16 pt-20 sm:pt-24">
+        {/* Campo de busca */}
+        <div className="flex h-14 items-center gap-3 rounded-2xl border border-white/[0.12] bg-white/[0.05] px-4 transition-colors focus-within:border-amber-300/40 focus-within:bg-white/[0.07]">
+          <Search size={18} className="shrink-0 text-ink-faint" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                router.replace(`/buscar?q=${encodeURIComponent(query)}`)
+                if (query.trim()) addRecentSearch(query.trim())
+              }
+            }}
+            placeholder="Busque por título, pessoa, franquia..."
+            className="min-w-0 flex-1 bg-transparent text-[14.5px] text-ink placeholder:text-ink-ghost focus:outline-none"
+            aria-label="Buscar no catálogo"
+          />
+          {voiceSupported && (
+            <button
+              type="button"
+              onClick={startVoice}
+              aria-label="Buscar por voz"
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-full transition',
+                listening ? 'bg-amber-300 text-noir-950' : 'text-ink-faint hover:bg-white/[0.08] hover:text-ink',
+              )}
+            >
+              <Mic size={16} />
+            </button>
+          )}
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                router.replace('/buscar')
+                inputRef.current?.focus()
               }}
-              placeholder="Título, pessoa, franquia…"
-              className="min-w-0 flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-ghost focus:outline-none"
-              aria-label="Buscar no catálogo"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('')
-                  router.replace('/buscar')
-                  inputRef.current?.focus()
-                }}
-                className="flex size-6 items-center justify-center rounded-full text-ink-ghost transition hover:bg-white/10 hover:text-ink"
-                aria-label="Limpar busca"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-
-          <div className="flex gap-1 rounded-full border border-white/[0.08] bg-white/[0.025] p-1">
-            {FILTERS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setFilter(item.id)}
-                className={cn(
-                  'rounded-full px-4 py-2 text-[12px] font-medium transition',
-                  filter === item.id
-                    ? 'bg-ink text-noir-950'
-                    : 'text-ink-faint hover:bg-white/[0.06] hover:text-ink',
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+              className="flex size-7 shrink-0 items-center justify-center rounded-full text-ink-ghost transition hover:bg-white/10 hover:text-ink"
+              aria-label="Limpar busca"
+            >
+              <X size={15} />
+            </button>
+          )}
         </div>
 
+        {/* Filtros */}
+        <div className="mt-4 flex gap-2">
+          {FILTERS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setFilter(item.id)}
+              className={cn(
+                'rounded-full px-5 py-2.5 text-[13px] font-medium transition',
+                filter === item.id
+                  ? 'bg-ink text-noir-950'
+                  : 'border border-white/[0.12] text-ink-dim hover:border-white/25 hover:text-ink',
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Buscas recentes */}
         {!showResults && recent.length > 0 && (
-          <div className="mt-7">
-            <div className="flex items-center gap-3">
-              <p className="eyebrow">Buscas recentes</p>
+          <section className="mt-8">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[16px] font-semibold text-ink-dim">Buscas recentes</h2>
               <button
                 type="button"
                 onClick={clearSearches}
-                className="text-[10.5px] text-ink-ghost transition hover:text-ink-dim"
+                className="text-[12.5px] text-ink-faint transition hover:text-ink"
               >
-                Limpar
+                Limpar tudo
               </button>
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {recent.map((term) => (
-                <button
+                <span
                   key={term}
-                  type="button"
-                  onClick={() => setQuery(term)}
-                  className="rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1.5 text-[12px] text-ink-dim transition hover:border-white/20 hover:text-ink"
+                  className="flex items-center gap-2 rounded-full border border-white/[0.12] py-2 pl-4 pr-2.5 text-[12.5px] text-ink-dim"
                 >
-                  {term}
-                </button>
+                  <button type="button" onClick={() => setQuery(term)} className="transition hover:text-ink">
+                    {term}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeRecentSearch(term)}
+                    aria-label={`Remover ${term}`}
+                    className="flex size-5 items-center justify-center rounded-full text-ink-ghost transition hover:bg-white/10 hover:text-ink"
+                  >
+                    <X size={11} />
+                  </button>
+                </span>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {!showResults ? (
-          <div className="mt-10">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="section-title">Navegue por gênero</h2>
-                <p className="mt-1 text-[12px] text-ink-faint">
-                  Catálogo do Cinemeta, direto dos seus addons.
-                </p>
-              </div>
-              <Link
-                href="/explorar?type=movie&catalog=top&title=Filmes"
-                className="hidden items-center gap-1 text-[12px] text-ink-faint transition hover:text-ink sm:flex"
-              >
-                Ver catálogo completo <ArrowUpRight size={13} />
-              </Link>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {genres.map((item) => (
-                <Link
-                  key={item.genre}
-                  href={`/explorar?type=movie&catalog=top&genre=${encodeURIComponent(item.genre)}&title=${encodeURIComponent(item.label)}`}
-                  className="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.025] px-4 py-5 transition hover:border-amber-300/30 hover:bg-white/[0.05]"
-                >
-                  <span className="absolute -right-6 -top-6 size-16 rounded-full bg-amber-400/10 blur-2xl transition group-hover:bg-amber-400/20" />
-                  <span className="relative text-[12.5px] font-medium text-ink-dim transition group-hover:text-ink">
-                    {item.label}
-                  </span>
-                  <span className="relative mt-1 block text-[10.5px] text-ink-ghost">Explorar</span>
-                </Link>
-              ))}
-            </div>
+        {/* Resultados ou principais buscas */}
+        {showResults ? (
+          <section className="mt-8">
+            <h2 className="text-[16px] font-semibold text-ink-dim">
+              {results.loading ? (
+                <span className="flex items-center gap-2 text-ink-faint">
+                  <Loader2 size={13} className="animate-spin" /> Buscando por “{debounced}”…
+                </span>
+              ) : (
+                <>
+                  {count} {count === 1 ? 'resultado' : 'resultados'} para “{debounced}”
+                </>
+              )}
+            </h2>
 
-            <div className="mt-10 flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-5">
-              <Sparkles size={16} className="shrink-0 text-amber-300/80" />
-              <p className="text-[12px] leading-5 text-ink-faint">
-                A busca consulta todos os addons ativos que suportam pesquisa. Adicione novos
-                catálogos em <Link href="/addons" className="text-ink-dim underline decoration-white/20 underline-offset-4 hover:text-ink">Addons</Link>.
+            {!results.loading && count === 0 ? (
+              <p className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-4 py-5 text-[12.5px] leading-5 text-ink-faint">
+                Nada encontrado para “{debounced}”. Tente outro nome, ou confira se o addon de catálogo
+                está ativo em <Link href="/addons" className="text-ink-dim underline underline-offset-4">Addons</Link>.
               </p>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-8">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[12px] text-ink-faint">
-                {results.loading ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 size={13} className="animate-spin" /> Buscando por “{debounced}”…
-                  </span>
-                ) : (
-                  <>
-                    <span className="text-ink">{count}</span>{' '}
-                    {count === 1 ? 'resultado' : 'resultados'} para “{debounced}”
-                  </>
-                )}
-              </p>
-            </div>
-
-            {results.loading && !results.data ? (
-              <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
-                {Array.from({ length: 14 }).map((_, index) => (
-                  <div key={index}>
-                    <div className="shine aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-white/[0.05]" />
-                    <div className="shine mt-2.5 h-2.5 w-3/4 overflow-hidden rounded-full bg-white/[0.04]" />
-                  </div>
-                ))}
-              </div>
-            ) : count === 0 ? (
-              <div className="mt-6 flex flex-col items-start gap-2 rounded-2xl border border-dashed border-white/[0.1] px-5 py-10 sm:items-center sm:text-center">
-                <p className="text-[14px] font-medium text-ink">Nada encontrado por aqui</p>
-                <p className="max-w-md text-[12px] leading-5 text-ink-faint">
-                  Tente outro termo, remova o filtro de tipo ou verifique se o addon de catálogo está
-                  ativo. Títulos recentes podem ainda não constar no catálogo.
-                </p>
-                <Link href="/addons" className="btn-ghost mt-2 h-9 px-4 text-[12px]">
-                  Ver addons
-                </Link>
-              </div>
             ) : (
-              <div className="mt-5 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
-                {results.data?.map((meta) => (
-                  <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} fluid />
+              <div className="mt-2 divide-y divide-white/[0.06]">
+                {(results.data ?? []).map((meta) => (
+                  <MetaRow key={`${meta.type}:${meta.id}`} meta={meta} />
                 ))}
               </div>
             )}
-          </div>
+          </section>
+        ) : (
+          <>
+            <section className="mt-8">
+              <h2 className="text-[16px] font-semibold text-ink-dim">Principais buscas</h2>
+              {trending.loading && !trending.data ? (
+                <div className="mt-3 space-y-3">
+                  {[0, 1, 2, 3].map((index) => (
+                    <div key={index} className="flex items-center gap-3.5 py-3">
+                      <span className="h-[78px] w-[138px] animate-pulse rounded-xl bg-white/[0.05]" />
+                      <span className="h-4 flex-1 animate-pulse rounded bg-white/[0.05]" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-1 divide-y divide-white/[0.06]">
+                  {(trending.data ?? []).map((meta) => (
+                    <MetaRow key={`${meta.type}:${meta.id}`} meta={meta} />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="mt-9">
+              <h2 className="text-[16px] font-semibold text-ink-dim">Navegue por gênero</h2>
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {genres.map((item) => (
+                  <Link
+                    key={item.genre}
+                    href={`/explorar?type=movie&catalog=top&genre=${encodeURIComponent(item.genre)}&title=${encodeURIComponent(item.label)}`}
+                    className="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.025] px-4 py-4 transition hover:border-amber-300/30 hover:bg-white/[0.05]"
+                  >
+                    <span className="relative text-[12.5px] font-medium text-ink-dim transition group-hover:text-ink">
+                      {item.label}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          </>
         )}
       </div>
 
@@ -248,9 +351,15 @@ function SearchView() {
   )
 }
 
-export default function SearchPage() {
+export default function BuscarPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen pt-28" />}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 size={20} className="animate-spin text-ink-faint" />
+        </div>
+      }
+    >
       <SearchView />
     </Suspense>
   )

@@ -75,6 +75,7 @@ interface StoreValue extends PersistedState {
   recordProgress: (item: Omit<ProgressItem, 'key' | 'updatedAt'>) => void
   removeProgress: (key: string) => void
   addRecentSearch: (term: string) => void
+  removeRecentSearch: (term: string) => void
   clearSearches: () => void
   installAddon: (input: string) => Promise<{ ok: boolean; message: string }>
   removeAddon: (url: string) => void
@@ -371,6 +372,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [profile],
   )
 
+  const removeRecentSearch = useCallback<StoreValue['removeRecentSearch']>(
+    (term) => {
+      if (!profile) return
+      setState((prev) => {
+        const list = prev.searches[profile.id] ?? []
+        return {
+          ...prev,
+          searches: {
+            ...prev.searches,
+            [profile.id]: list.filter((item) => item.toLowerCase() !== String(term).toLowerCase()),
+          },
+        }
+      })
+    },
+    [profile],
+  )
+
   const clearSearches = useCallback(() => {
     if (!profile) return
     setState((prev) => ({ ...prev, searches: { ...prev.searches, [profile.id]: [] } }))
@@ -452,6 +470,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     recordProgress,
     removeProgress,
     addRecentSearch,
+    removeRecentSearch,
     clearSearches,
     installAddon,
     removeAddon,

@@ -92,13 +92,15 @@ export function TopBar() {
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <CastMenu />
-          <Link
-            href="/buscar"
-            aria-label="Buscar"
-            className="pressable flex size-10 items-center justify-center rounded-full text-ink-dim hover:bg-white/[0.06] hover:text-ink md:hidden"
-          >
-            <Search size={18} />
-          </Link>
+          {pathname !== '/buscar' && (
+            <Link
+              href="/buscar"
+              aria-label="Buscar"
+              className="pressable flex size-10 items-center justify-center rounded-full text-ink-dim hover:bg-white/[0.06] hover:text-ink md:hidden"
+            >
+              <Search size={18} />
+            </Link>
+          )}
 
           <Link
             href="/addons"
