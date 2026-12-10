@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { Copy, ExternalLink, Loader2, Play, RefreshCw, Server, Settings2 } from 'lucide-react'
+import { ArrowUpRight, Copy, ExternalLink, Loader2, Magnet, Play, RefreshCw, Server, Settings2 } from 'lucide-react'
 import { Sheet, PlayerModal } from './Modals'
 import { useToast } from './Toast'
 import { useStore } from '@/lib/store'
 import { useAsync } from '@/lib/hooks'
 import { addonHost, addonSupports, fetchStreams } from '@/lib/addons'
-import { isDirectVideo } from '@/lib/utils'
+import { copyText, isDirectVideo, isTorrentStream, magnetFor, stremioDeepLink } from '@/lib/utils'
 import type { MediaType, ProgressItem, Stream } from '@/lib/types'
 
 function streamFacts(stream: Stream): string[] {
@@ -33,14 +33,37 @@ function streamFacts(stream: Stream): string[] {
   return facts
 }
 
+function stripEmoji(value: string): string {
+  return value
+    .replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/gu, '')
+    .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Linha de estatísticas do addon (seeds, tamanho, provedor) — já virou chip. */
+function isStatLine(line: string): boolean {
+  const plain = stripEmoji(line)
+  if (!/[a-z]/i.test(plain)) return true
+  if (/^(?:\d+\s*)?seeds?\b/i.test(plain) && /(?:gb|mb)/i.test(plain)) return true
+  return /^[\d\s.,·|/+-]*(gb|mb|seeds?|peers?)[\s\d.,·|/+-]*(gb|mb)?$/i.test(plain)
+}
+
 function cleanTitle(stream: Stream): string {
-  const raw = stream.title ?? stream.name ?? 'Fonte'
+  const raw = stream.title ?? stream.name ?? ''
   const lines = raw
     .split('\n')
-    .map((line) => line.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim())
+    .map((line) => line.trim())
     .filter(Boolean)
-  const useful = lines.filter((line) => !/^(Torrentio|Torrent|Stremio)$/i.test(line))
-  return (useful.length ? useful : lines).slice(0, 2).join(' · ') || 'Fonte'
+    .filter((line) => !/^(torrentio|torrent|stremio)$/i.test(stripEmoji(line)))
+    .filter((line) => !isStatLine(line))
+
+  const pick =
+    lines.find((line) => /S\d{2}\s?E\d{2}|\b(19|20)\d{2}\b|\d{3,4}p|\.(mkv|mp4|avi)\b/i.test(line)) ??
+    lines[0]
+
+  const cleaned = stripEmoji(pick ?? '').replace(/\s*·\s*$/, '')
+  return cleaned || 'Fonte'
 }
 
 interface StreamSheetProps {
@@ -87,10 +110,17 @@ export function StreamSheet({
 
   const groups = (state.data ?? []).filter((group) => group.streams.length > 0)
   const total = groups.reduce((count, group) => count + group.streams.length, 0)
+  const hasTorrents = groups.some((group) => group.streams.some((stream) => isTorrentStream(stream)))
   const episodeTag =
     type === 'series' && season !== undefined && episode !== undefined ? `T${season} · E${episode}` : null
 
+  const streamTitle = [name, episodeTag].filter(Boolean).join(' ')
+
   const openStream = (stream: Stream) => {
+    if (isTorrentStream(stream)) {
+      copyMagnet(stream)
+      return
+    }
     if (stream.url && isDirectVideo(stream.url)) {
       setPlaying(stream)
       return
@@ -103,10 +133,37 @@ export function StreamSheet({
       window.open(`https://www.youtube.com/watch?v=${stream.ytId}`, '_blank', 'noopener,noreferrer')
       return
     }
-    push({
-      title: 'Fonte P2P',
-      description: 'Este addon entrega um torrent. Abra no Stremio ou em um cliente compatível.',
+    push({ title: 'Fonte indisponível', description: 'Este addon não retornou um link reproduzível.' })
+  }
+
+  const copyMagnet = (stream: Stream) => {
+    const magnet = magnetFor(stream, streamTitle)
+    if (!magnet) {
+      push({
+        title: 'Torrent sem link',
+        description: 'Esta fonte só traz o hash. Tente outra opção da lista.',
+      })
+      return
+    }
+    void copyText(magnet).then((ok) => {
+      push(
+        ok
+          ? {
+              title: 'Magnet copiado',
+              description: 'Cole no Stremio ou em um app de torrents para assistir.',
+              tone: 'success',
+            }
+          : {
+              title: 'Não foi possível copiar',
+              description: 'Seu navegador bloqueou a área de transferência. Tente novamente.',
+              tone: 'error',
+            },
+      )
     })
+  }
+
+  const openInStremio = () => {
+    window.location.href = stremioDeepLink(type, id, season, episode)
   }
 
   const saveProgress = (position: number, duration: number) => {
@@ -141,6 +198,27 @@ export function StreamSheet({
             não hospeda arquivos.
           </p>
         </div>
+
+        {hasTorrents && (
+          <div className="mb-4 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] px-3.5 py-3 text-[11.5px] leading-[1.5] text-amber-100/65">
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-amber-200/85">
+                <Magnet size={12} /> Fontes P2P
+              </span>
+              <button
+                type="button"
+                onClick={openInStremio}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200/25 px-2.5 py-1 text-[10.5px] font-medium text-amber-100 transition hover:border-amber-200/50 hover:bg-amber-300/10"
+              >
+                Abrir no Stremio <ArrowUpRight size={11} />
+              </button>
+            </div>
+            <p className="mt-1.5">
+              Toque em uma fonte para copiar o magnet e assistir no Stremio ou em um app de torrents
+              — o navegador não reproduz torrents.
+            </p>
+          </div>
+        )}
 
         {state.loading ? (
           <div className="flex flex-col items-center gap-3 py-10 text-ink-faint">
@@ -192,12 +270,18 @@ export function StreamSheet({
                   <span className="text-[10.5px] text-ink-ghost">
                     {group.streams.length} {group.streams.length === 1 ? 'fonte' : 'fontes'}
                   </span>
+                  {group.streams.some((stream) => isTorrentStream(stream)) && (
+                    <span className="rounded border border-amber-300/20 bg-amber-300/[0.08] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-amber-200/80">
+                      P2P
+                    </span>
+                  )}
                 </div>
                 <ul className="space-y-1.5">
                   {group.streams.slice(0, 24).map((stream, index) => {
                     const facts = streamFacts(stream)
-                    const direct = !!stream.url && isDirectVideo(stream.url)
-                    const external = !direct && (!!stream.externalUrl || !!stream.ytId)
+                    const torrent = isTorrentStream(stream)
+                    const direct = !torrent && !!stream.url && isDirectVideo(stream.url)
+                    const external = !torrent && !direct && (!!stream.externalUrl || !!stream.ytId)
                     return (
                       <li
                         key={`${group.addonUrl}-${index}`}
@@ -206,10 +290,23 @@ export function StreamSheet({
                         <button
                           type="button"
                           onClick={() => openStream(stream)}
+                          title={
+                            torrent
+                              ? 'Copiar magnet desta fonte'
+                              : direct
+                                ? 'Assistir agora'
+                                : 'Abrir a fonte'
+                          }
                           className="flex min-w-0 flex-1 items-center gap-3 rounded-l-xl px-3 py-2.5 text-left"
                         >
                           <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-ink-dim transition group-hover/stream:bg-amber-300 group-hover/stream:text-noir-950">
-                            {external ? <ExternalLink size={13} /> : <Play size={12} fill="currentColor" />}
+                            {torrent ? (
+                              <Magnet size={13} />
+                            ) : external ? (
+                              <ExternalLink size={13} />
+                            ) : (
+                              <Play size={12} fill="currentColor" />
+                            )}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
@@ -221,11 +318,6 @@ export function StreamSheet({
                                   {fact}
                                 </span>
                               ))}
-                              {stream.behaviorHints?.notWebReady && (
-                                <span className="rounded border border-amber-300/25 bg-amber-300/10 px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-amber-200/90">
-                                  P2P
-                                </span>
-                              )}
                             </span>
                             <span className="mt-1 block truncate text-[11.5px] text-ink-faint">
                               {cleanTitle(stream)}
@@ -233,19 +325,38 @@ export function StreamSheet({
                           </span>
                         </button>
 
-                        {stream.url && (
+                        {torrent ? (
+                          <button
+                            type="button"
+                            onClick={openInStremio}
+                            className="flex size-7 shrink-0 items-center justify-center rounded-full text-ink-ghost transition hover:bg-white/10 hover:text-ink"
+                            aria-label="Abrir este título no Stremio"
+                            title="Abrir no Stremio"
+                          >
+                            <ArrowUpRight size={13} />
+                          </button>
+                        ) : stream.url ? (
                           <button
                             type="button"
                             onClick={() => {
-                              void navigator.clipboard?.writeText(stream.url ?? '')
-                              push({ title: 'Link copiado', tone: 'success' })
+                              void copyText(stream.url ?? '').then((ok) =>
+                                push(
+                                  ok
+                                    ? { title: 'Link copiado', tone: 'success' }
+                                    : {
+                                        title: 'Não foi possível copiar',
+                                        description: 'Seu navegador bloqueou a área de transferência.',
+                                        tone: 'error',
+                                      },
+                                ),
+                              )
                             }}
                             className="flex size-7 shrink-0 items-center justify-center rounded-full text-ink-ghost transition hover:bg-white/10 hover:text-ink"
                             aria-label="Copiar link da fonte"
                           >
                             <Copy size={12} />
                           </button>
-                        )}
+                        ) : null}
                       </li>
                     )
                   })}

@@ -21,7 +21,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback(
     (toast: Omit<Toast, 'id'>) => {
       const id = Math.random().toString(36).slice(2, 9)
-      setToasts((prev) => [...prev.slice(-2), { ...toast, id }])
+      setToasts((prev) => {
+        // Ação repetida não empilha o mesmo aviso: reinicia o que já está na tela.
+        const duplicate = prev.findIndex(
+          (item) => item.title === toast.title && item.description === toast.description,
+        )
+        if (duplicate !== -1) {
+          const next = [...prev]
+          next[duplicate] = { ...toast, id }
+          return next
+        }
+        return [...prev.slice(-2), { ...toast, id }]
+      })
       window.setTimeout(() => dismiss(id), 3600)
     },
     [dismiss],

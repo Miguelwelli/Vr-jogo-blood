@@ -106,6 +106,79 @@ export function isDirectVideo(url?: string): boolean {
   return false
 }
 
+/** Copia texto para a área de transferência com fallback para navegadores
+ *  antigos/contextos sem permissão de Clipboard API. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    /* segue para o fallback */
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    return ok
+  } catch {
+    return false
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Torrents (P2P)
+ * ------------------------------------------------------------------------ */
+
+const PUBLIC_TRACKERS = [
+  'udp://tracker.opentrackr.org:1337/announce',
+  'udp://open.demonii.com:1337/announce',
+  'udp://tracker.torrent.eu.org:451/announce',
+  'udp://exodus.desync.com:6969/announce',
+]
+
+export function isTorrentStream(stream: { url?: string; infoHash?: string }): boolean {
+  return Boolean(stream.infoHash) || /^magnet:/i.test(stream.url ?? '')
+}
+
+/**
+ * Magnet pronto para copiar: usa o link do addon quando ele já vem como
+ * magnet e, caso o addon devolva só o infoHash, monta o link com trackers
+ * públicos (é o mesmo formato que o Stremio usa).
+ */
+export function magnetFor(
+  stream: { url?: string; infoHash?: string; fileIdx?: number },
+  name: string,
+): string | null {
+  if (/^magnet:/i.test(stream.url ?? '')) return stream.url as string
+  if (!stream.infoHash) return null
+  const params = [`xt=urn:btih:${stream.infoHash}`, `dn=${encodeURIComponent(name)}`]
+  if (typeof stream.fileIdx === 'number') params.push(`so=${stream.fileIdx}`)
+  for (const tracker of PUBLIC_TRACKERS) params.push(`tr=${encodeURIComponent(tracker)}`)
+  return `magnet:?${params.join('&')}`
+}
+
+/** Deep link que abre o título (e o episódio) direto no Stremio instalado. */
+export function stremioDeepLink(
+  type: 'movie' | 'series',
+  id: string,
+  season?: number,
+  episode?: number,
+): string {
+  const base = `stremio:///detail/${type}/${id}`
+  if (type === 'series' && season !== undefined && episode !== undefined) {
+    return `${base}/${id}:${season}:${episode}`
+  }
+  return base
+}
+
 export function relativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp
   const minutes = Math.round(diff / 60000)
