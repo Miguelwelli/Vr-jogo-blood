@@ -81,6 +81,9 @@ export interface MetaDetail extends MetaPreview {
   writer?: string[]
   website?: string
   moviedb_id?: number
+  /** ID do IMDb quando o metadado vem de outro catálogo (TMDB, TVDB…). */
+  imdb_id?: string
+  behaviorHints?: { defaultVideoId?: string; hasScheduledVideos?: boolean }
   popularity?: number
   links?: { name: string; category: string; url: string }[]
 }

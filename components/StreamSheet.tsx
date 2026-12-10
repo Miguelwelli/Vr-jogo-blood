@@ -111,6 +111,8 @@ interface StreamSheetProps {
   onClose: () => void
   type: MediaType
   id: string
+  /** ID do IMDb (quando o título veio de um catálogo TMDB). */
+  imdbId?: string
   name: string
   season?: number
   episode?: number
@@ -124,6 +126,7 @@ export function StreamSheet({
   onClose,
   type,
   id,
+  imdbId,
   name,
   season,
   episode,
@@ -142,9 +145,18 @@ export function StreamSheet({
     .map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`)
     .join('|')
 
+  // Addons brasileiros listam pelo TMDB mas só respondem stream para o ID do
+  // IMDb — consultar com o id errado devolvia "nenhuma fonte".
+  const sourceId = imdbId && /^tt\d+$/.test(imdbId) ? imdbId : id
+
   const state = useAsync(
-    () => fetchStreams(addons, type, id, season, episode),
-    [signature, type, id, season, episode],
+    async () => {
+      const primary = await fetchStreams(addons, type, sourceId, season, episode)
+      if (primary.some((group) => group.streams.length > 0) || sourceId === id) return primary
+      // Fallback: alguns addons só entendem o id do catálogo de origem.
+      return fetchStreams(addons, type, id, season, episode)
+    },
+    [signature, type, id, sourceId, season, episode],
     { enabled: open },
   )
 
@@ -155,8 +167,8 @@ export function StreamSheet({
   )
 
   const subtitles = useAsync(
-    () => fetchSubtitles(addons, type, id, season, episode),
-    [signature, type, id, season, episode],
+    () => fetchSubtitles(addons, type, sourceId, season, episode),
+    [signature, type, sourceId, season, episode],
     { enabled: open },
   )
 
@@ -502,9 +514,17 @@ export function StreamSheet({
                 : 'Nenhuma fonte encontrada para este título.'}
             </p>
             <p className="max-w-sm text-[11.5px] leading-5 text-ink-ghost">
-              Tente novamente em instantes ou adicione outro addon de fontes. Catálogos do IMDb
-              costumam cobrir títulos mais recentes com atraso.
+              O addon listou este título, mas ainda não tem arquivo para ele — comum em lançamentos
+              das últimas semanas. Tente atualizar ou procure outro addon de fontes.
             </p>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <Link href="/buscar" onClick={onClose} className="btn-ghost h-8 px-3 text-[11.5px]">
+                Buscar outro título
+              </Link>
+              <Link href="/addons" onClick={onClose} className="btn-ghost h-8 px-3 text-[11.5px]">
+                Gerenciar addons
+              </Link>
+            </div>
             <button
               type="button"
               onClick={state.reload}

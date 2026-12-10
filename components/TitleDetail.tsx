@@ -503,6 +503,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         onClose={() => setSheetOpen(false)}
         type={type}
         id={id}
+        imdbId={meta?.imdb_id ?? meta?.behaviorHints?.defaultVideoId}
         name={meta?.name ?? ''}
         season={selected.season}
         episode={selected.episode}
