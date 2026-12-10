@@ -1,13 +1,26 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Cast, Pause, Play, RotateCcw, RotateCw, Volume1, Volume2, VolumeX, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Cast,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Volume1,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { Portal } from './Portal'
+import { CastSession, contentTypeFor, loadCastSdk, type CastMedia } from '@/lib/chromecast'
 
 /**
- * Transmitir para a TV sem SDK: usa a Remote Playback API (Chrome/Android,
- * Edge, Safari novo) e, quando ela não existe, o seletor AirPlay do WebKit.
- * Conectado, o botão abre o controle remoto — play/pause, pular, volume.
+ * Transmitir o vídeo para a TV. Ordem de tentativa:
+ * 1. Google Cast (Chromecast) — o vídeo toca na TV e o celular vira controle.
+ * 2. Remote Playback API do navegador (Chrome/Android/Edge).
+ * 3. Seletor AirPlay do WebKit (iPhone/Mac).
+ * 4. Dica com o caminho manual quando nada disso existe.
  */
 interface RemotePlaybackLike extends EventTarget {
   state: 'disconnected' | 'connecting' | 'connected'
@@ -20,7 +33,6 @@ type VideoWithCast = HTMLVideoElement & {
   remote?: RemotePlaybackLike
   webkitShowPlaybackTargetPicker?: () => void
   webkitCurrentPlaybackTargetIsWireless?: boolean
-  webkitPlaybackTargetAvailabilityChanged?: (event?: Event) => void
 }
 
 function formatTime(value: number): string {
@@ -36,64 +48,55 @@ function formatTime(value: number): string {
 export function CastControl({
   video,
   title,
-  className,
+  subtitle,
+  mediaUrl,
 }: {
   video: HTMLVideoElement | null
   title?: string
-  className?: string
+  subtitle?: string
+  mediaUrl?: string
 }) {
-  const [remote, setRemote] = useState<RemotePlaybackLike | null>(null)
-  const [supported, setSupported] = useState(false)
+  const [session, setSession] = useState<CastSession | null>(null)
+  const [sdkReady, setSdkReady] = useState(false)
   const [connected, setConnected] = useState(false)
   const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(1)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [, forceTick] = useState(0)
+  const sessionRef = useRef<CastSession | null>(null)
 
-  // Descobre o que este navegador consegue fazer com uma TV.
+  useEffect(() => {
+    sessionRef.current = session
+  }, [session])
+
+  // Carrega o SDK no player: é o caminho que funciona com Chromecast.
   useEffect(() => {
     if (!video) return
-    const element = video as VideoWithCast
-    const playback = element.remote
-    const airplay = typeof element.webkitShowPlaybackTargetPicker === 'function'
-    setSupported(Boolean(playback) || airplay)
-    if (!playback) {
-      setRemote(null)
-      const sync = () => setConnected(Boolean(element.webkitCurrentPlaybackTargetIsWireless))
-      element.addEventListener('webkitplaybacktargetavailabilitychanged', sync)
-      sync()
-      return () => element.removeEventListener('webkitplaybacktargetavailabilitychanged', sync)
-    }
-    setRemote(playback)
-    setConnected(playback.state === 'connected')
-    const onState = () => {
-      setConnected(playback.state === 'connected')
-      if (playback.state === 'disconnected') setOpen(false)
-    }
-    playback.addEventListener('statechange', onState)
-    playback.addEventListener('connect', onState)
-    playback.addEventListener('disconnect', onState)
-    let watchId: number | undefined
-    void playback
-      .watchAvailability?.((available) => setSupported(available || Boolean(element.remote)))
-      .then((id) => {
-        watchId = id
+    let alive = true
+    let unsubscribe: (() => void) | undefined
+    void loadCastSdk().then((framework) => {
+      if (!alive || !framework) return
+      setSdkReady(true)
+      const instance = new CastSession(framework)
+      setSession(instance)
+      unsubscribe = instance.subscribe(() => {
+        setConnected(instance.connected)
+        forceTick((value) => value + 1)
+        if (!instance.connected) setOpen(false)
       })
-      .catch(() => {
-        /* alguns aparelhos não expõem disponibilidade; o prompt ainda funciona */
-      })
+    })
     return () => {
-      playback.removeEventListener('statechange', onState)
-      playback.removeEventListener('connect', onState)
-      playback.removeEventListener('disconnect', onState)
-      if (watchId !== undefined) void playback.cancelWatchAvailability?.(watchId).catch(() => {})
+      alive = false
+      unsubscribe?.()
     }
   }, [video])
 
-  // Espelha o estado do vídeo para o controle remoto.
+  // Espelha o <video> (usado quando não é Chromecast).
   useEffect(() => {
     if (!video) return
     const sync = () => {
@@ -104,68 +107,141 @@ export function CastControl({
       setDuration(Number.isFinite(video.duration) ? video.duration : 0)
     }
     sync()
-    const events = ['play', 'pause', 'volumechange', 'timeupdate', 'durationchange', 'ratechange']
+    const events = ['play', 'pause', 'volumechange', 'timeupdate', 'durationchange']
     for (const event of events) video.addEventListener(event, sync)
     return () => {
       for (const event of events) video.removeEventListener(event, sync)
     }
   }, [video])
 
-  const askForDevice = useCallback(async () => {
+  // AirPlay: o WebKit avisa quando há TV na rede.
+  useEffect(() => {
     if (!video) return
     const element = video as VideoWithCast
+    if (!element.webkitCurrentPlaybackTargetIsWireless) return
+    const sync = () => setConnected(Boolean(element.webkitCurrentPlaybackTargetIsWireless))
+    element.addEventListener('webkitplaybacktargetavailabilitychanged', sync)
+    const playback = element.remote
+    if (playback) {
+      const onState = () => setConnected(playback.state === 'connected')
+      playback.addEventListener('statechange', onState)
+      return () => {
+        element.removeEventListener('webkitplaybacktargetavailabilitychanged', sync)
+        playback.removeEventListener('statechange', onState)
+      }
+    }
+    return () => element.removeEventListener('webkitplaybacktargetavailabilitychanged', sync)
+  }, [video])
+
+  useEffect(() => {
+    if (!hint) return
+    const timer = window.setTimeout(() => setHint(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [hint])
+
+  const castState = session?.state
+  const castingToChromecast = Boolean(session?.connected)
+
+  const view = castingToChromecast && castState
+    ? castState
+    : { playing, time, duration, volume, muted }
+
+  const onClick = useCallback(async () => {
+    if (connected) {
+      setOpen(true)
+      return
+    }
+    if (!video) return
     setHint(null)
+
+    if (session && sdkReady) {
+      setBusy(true)
+      try {
+        await session.connect(() => {
+          setConnected(false)
+          setOpen(false)
+        })
+        const url = mediaUrl || video.currentSrc || video.src
+        if (!url) throw new Error('sem-link')
+        const media: CastMedia = {
+          url,
+          title: title ?? 'Sessão',
+          subtitle,
+          contentType: contentTypeFor(url),
+        }
+        await session.load(media)
+        setConnected(true)
+        // Evita áudio dobrado: a TV assume.
+        video.pause()
+        setOpen(true)
+        return
+      } catch {
+        setHint(
+          'Não apareceu TV para escolher. Confira se o Chromecast está ligado, na mesma rede, e se o Chrome não está bloqueando o Google Cast.',
+        )
+        return
+      } finally {
+        setBusy(false)
+      }
+    }
+
+    const element = video as VideoWithCast
     if (element.remote) {
       try {
         await element.remote.prompt()
-        return
       } catch {
-        setHint('Não encontramos uma TV por perto. Deixe o celular na mesma rede do aparelho.')
-        return
+        setHint('Nenhuma TV respondeu. Deixe o celular na mesma rede do aparelho.')
       }
+      return
     }
     if (element.webkitShowPlaybackTargetPicker) {
       element.webkitShowPlaybackTargetPicker()
       return
     }
     setHint(
-      'Este navegador não fala com TV. No iPhone, use o AirPlay dos controles do vídeo; no Android, abra esta página no Chrome.',
+      'Este navegador não fala com TV. Abra o Sessão no Chrome do computador/Android com Chromecast, ou use o botão de TV do menu superior para copiar o link.',
     )
-  }, [video])
-
-  // Dica some sozinha (falha ao achar TV, navegador sem suporte…).
-  useEffect(() => {
-    if (!hint) return
-    const timer = window.setTimeout(() => setHint(null), 6000)
-    return () => window.clearTimeout(timer)
-  }, [hint])
-
-  const onClick = useCallback(() => {
-    if (connected) {
-      setOpen(true)
-      return
-    }
-    void askForDevice()
-  }, [askForDevice, connected])
+  }, [connected, mediaUrl, sdkReady, session, subtitle, title, video])
 
   const jump = useCallback(
     (seconds: number) => {
+      if (castingToChromecast) {
+        session?.seekBy(seconds)
+        return
+      }
       if (!video) return
-      const target = Math.max(0, video.currentTime + seconds)
-      video.currentTime = Number.isFinite(video.duration) ? Math.min(target, video.duration - 1) : target
+      const target = video.currentTime + seconds
+      video.currentTime = Number.isFinite(video.duration) ? Math.min(Math.max(0, target), video.duration - 1) : Math.max(0, target)
     },
-    [video],
+    [castingToChromecast, session, video],
   )
 
   const toggle = useCallback(() => {
+    if (castingToChromecast) {
+      session?.playOrPause()
+      return
+    }
     if (!video) return
     if (video.paused) void video.play().catch(() => {})
     else video.pause()
-  }, [video])
+  }, [castingToChromecast, session, video])
+
+  const changeVolume = useCallback(
+    (value: number) => {
+      if (castingToChromecast) {
+        session?.setVolume(value)
+        return
+      }
+      if (!video) return
+      video.muted = value === 0
+      video.volume = value
+    },
+    [castingToChromecast, session, video],
+  )
 
   const progress = useMemo(
-    () => (duration > 0 ? Math.min(100, Math.max(0, (time / duration) * 100)) : 0),
-    [duration, time],
+    () => (view.duration > 0 ? Math.min(100, Math.max(0, (view.time / view.duration) * 100)) : 0),
+    [view.duration, view.time],
   )
 
   if (!video) return null
@@ -174,21 +250,20 @@ export function CastControl({
     <>
       <button
         type="button"
-        onClick={onClick}
+        onClick={() => void onClick()}
+        disabled={busy}
         className={[
           'pointer-events-auto relative flex size-9 items-center justify-center rounded-full border backdrop-blur transition',
           connected
             ? 'border-amber-200/50 bg-amber-300/20 text-amber-100'
             : 'border-white/[0.12] bg-white/10 text-ink hover:bg-white/20',
-          className ?? '',
+          busy ? 'opacity-60' : '',
         ].join(' ')}
         aria-label={connected ? 'Controle remoto da TV' : 'Transmitir para a TV'}
         title={connected ? 'Controle remoto' : 'Transmitir para a TV'}
       >
         <Cast size={15} />
-        {connected && (
-          <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-amber-300 ring-2 ring-black" />
-        )}
+        {connected && <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-amber-300 ring-2 ring-black" />}
       </button>
 
       {hint && !open && (
@@ -216,11 +291,12 @@ export function CastControl({
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-amber-200">
-                    <span className="size-1.5 rounded-full bg-amber-300" /> Na TV
+                    <span className="size-1.5 rounded-full bg-amber-300" />
+                    {castingToChromecast ? 'Chromecast' : 'Na TV'}
                   </p>
                   <p className="mt-1 truncate text-[15px] font-medium text-ink">{title ?? 'Reproduzindo'}</p>
                   <p className="mt-0.5 text-[11.5px] text-ink-faint">
-                    Controle remoto · o vídeo continua no aparelho
+                    {castingToChromecast ? 'O vídeo está na TV — daqui você comanda.' : 'Controle remoto do vídeo na TV'}
                   </p>
                 </div>
                 <button
@@ -237,8 +313,8 @@ export function CastControl({
                 <div className="h-full rounded-full bg-amber-300 transition-[width]" style={{ width: `${progress}%` }} />
               </div>
               <div className="mb-4 flex items-center justify-between text-[11px] tabular-nums text-ink-faint">
-                <span>{formatTime(time)}</span>
-                <span>{duration > 0 ? formatTime(duration) : '--:--'}</span>
+                <span>{formatTime(view.time)}</span>
+                <span>{view.duration > 0 ? formatTime(view.duration) : '--:--'}</span>
               </div>
 
               <div className="mb-5 flex items-center justify-center gap-5">
@@ -254,9 +330,9 @@ export function CastControl({
                   type="button"
                   onClick={toggle}
                   className="flex size-14 items-center justify-center rounded-full bg-amber-300 text-noir-950 shadow-[0_8px_30px_-8px_rgba(233,148,44,0.8)] transition hover:bg-amber-200"
-                  aria-label={playing ? 'Pausar na TV' : 'Reproduzir na TV'}
+                  aria-label={view.playing ? 'Pausar na TV' : 'Reproduzir na TV'}
                 >
-                  {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+                  {view.playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
                 </button>
                 <button
                   type="button"
@@ -272,53 +348,52 @@ export function CastControl({
                 <button
                   type="button"
                   onClick={() => {
-                    if (!video) return
-                    video.muted = !video.muted
+                    if (castingToChromecast) session?.muteOrUnmute()
+                    else if (video) video.muted = !video.muted
                   }}
                   className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.06] text-ink transition hover:bg-white/[0.14]"
-                  aria-label={muted ? 'Ativar som na TV' : 'Silenciar a TV'}
+                  aria-label={view.muted ? 'Ativar som na TV' : 'Silenciar a TV'}
                 >
-                  {muted ? <VolumeX size={15} /> : volume < 0.5 ? <Volume1 size={15} /> : <Volume2 size={15} />}
+                  {view.muted ? <VolumeX size={15} /> : view.volume < 0.5 ? <Volume1 size={15} /> : <Volume2 size={15} />}
                 </button>
                 <input
                   type="range"
                   min={0}
                   max={1}
                   step={0.05}
-                  value={muted ? 0 : volume}
-                  onChange={(event) => {
-                    if (!video) return
-                    const next = Number(event.target.value)
-                    video.muted = next === 0
-                    video.volume = next
-                  }}
+                  value={view.muted ? 0 : view.volume}
+                  onChange={(event) => changeVolume(Number(event.target.value))}
                   className="h-1.5 w-full accent-amber-300"
                   aria-label="Volume na TV"
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="btn-ghost h-10 w-full justify-center text-[12.5px]"
-              >
-                Voltar ao celular
-              </button>
-              <p className="mt-2 text-center text-[11px] leading-4 text-ink-ghost">
-                Para encerrar de vez, use o botão de parar na TV ou no espelhamento do aparelho.
-              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="btn-ghost h-10 flex-1 justify-center text-[12.5px]"
+                >
+                  Voltar ao celular
+                </button>
+                {castingToChromecast && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void session?.stop()
+                      setConnected(false)
+                      setOpen(false)
+                    }}
+                    className="btn-ghost h-10 flex-1 justify-center text-[12.5px] text-amber-100"
+                  >
+                    Parar na TV
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </Portal>
       )}
     </>
   )
-}
-
-export function useCastSupported(): boolean {
-  return useMemo(() => {
-    if (typeof document === 'undefined') return false
-    const sample = document.createElement('video') as VideoWithCast
-    return Boolean(sample.remote) || typeof sample.webkitShowPlaybackTargetPicker === 'function'
-  }, [])
 }

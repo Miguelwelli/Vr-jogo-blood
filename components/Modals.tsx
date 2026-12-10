@@ -257,7 +257,7 @@ export function PlayerModal({
               {subtitle && <p className="mt-0.5 truncate text-[11.5px] text-ink-faint">{subtitle}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <CastControl video={videoEl} title={title} />
+              <CastControl video={videoEl} title={title} subtitle={subtitle} mediaUrl={upgraded} />
               <button
                 type="button"
                 onClick={onClose}
