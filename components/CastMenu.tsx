@@ -21,6 +21,15 @@ export function CastMenu() {
 
   useEffect(() => {
     if (!open) return
+    const ua = navigator.userAgent
+    const isIOS =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    // iPhone não tem sender de Chromecast: nem baixa o SDK do Google.
+    if (isIOS) {
+      setReady(typeof (document.createElement('video') as HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker === 'function' ? 'remote' : 'none')
+      return
+    }
     let alive = true
     const element = document.createElement('video') as HTMLVideoElement & {
       remote?: unknown
@@ -64,9 +73,9 @@ export function CastMenu() {
         }
       : ready === 'remote'
         ? {
-            label: 'TV do sistema disponível',
+            label: 'AirPlay disponível',
             tone: 'text-emerald-300',
-            text: 'Use o botão de TV dentro do player: o seletor do aparelho (AirPlay/Chromecast) abre por lá.',
+            text: 'Abra o título e toque no ícone de TV do player para escolher a Apple TV / TV com AirPlay.',
           }
         : ready === 'checking'
           ? {
@@ -75,9 +84,9 @@ export function CastMenu() {
               text: 'Verificando se este navegador consegue transmitir.',
             }
           : {
-              label: 'Este navegador não transmite',
+              label: 'Use o AirPlay do iPhone',
               tone: 'text-amber-200',
-              text: 'No iPhone, use o AirPlay dos controles do vídeo. Para Chromecast de verdade, abra o Sessão no Chrome do Android ou do computador.',
+              text: 'Abra o título e toque no ícone de TV do player: no iPhone o caminho é AirPlay (Apple TV). Chromecast em site não existe no iOS.',
             }
 
   return (

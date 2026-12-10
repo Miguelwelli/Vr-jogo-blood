@@ -69,6 +69,7 @@ export function CastControl({
   const [caps, setCaps] = useState({ airplay: false, remote: false })
   const [connected, setConnected] = useState(false)
   const [sheet, setSheet] = useState<'devices' | 'remote' | null>(null)
+  const [platform, setPlatform] = useState({ isIOS: false, inApp: false })
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -77,6 +78,16 @@ export function CastControl({
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [, forceTick] = useState(0)
+
+  // iPhone primeiro: lá o único caminho real é AirPlay.
+  useEffect(() => {
+    const ua = navigator.userAgent
+    const isIOS =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    const inApp = /(Instagram|FBAN|FBAV|FB_IAB|Twitter|Line\/|MicroMessenger|LinkedIn|Snapchat|Pinterest|TikTok)/i.test(ua)
+    setPlatform({ isIOS, inApp })
+  }, [])
 
   // Capacidades do navegador atual.
   useEffect(() => {
@@ -263,6 +274,87 @@ export function CastControl({
     [view.duration, view.time],
   )
 
+  const thisDeviceRow = (
+    <button
+      type="button"
+      onClick={() => setSheet(null)}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/[0.05]"
+    >
+      <Smartphone size={18} className="shrink-0 text-ink-dim" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-medium text-ink">Este aparelho</span>
+        <span className="block text-[11px] text-ink-faint">Reproduzir aqui no celular</span>
+      </span>
+      {!connected && <Check size={16} className="text-amber-300" />}
+    </button>
+  )
+
+  const chromecastRow = (
+    <button
+      type="button"
+      onClick={() => void connectCast()}
+      disabled={!sdkReady || busy}
+      className={[
+        'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition',
+        sdkReady ? 'hover:bg-white/[0.05]' : 'cursor-not-allowed opacity-55',
+      ].join(' ')}
+    >
+      <Cast size={18} className="shrink-0 text-ink-dim" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-medium text-ink">Chromecast</span>
+        <span className="block text-[11px] leading-4 text-ink-faint">
+          {busy
+            ? 'Procurando aparelhos…'
+            : sdkReady
+              ? 'Escolher a TV na mesma rede'
+              : 'Indisponível no iPhone — precisa do Chrome no Android/PC'}
+        </span>
+      </span>
+      {sdkReady && <ChevronRight size={16} className="text-ink-ghost" />}
+    </button>
+  )
+
+  const airplayRow = (primary: boolean) => (
+    <button
+      type="button"
+      onClick={airplayPick}
+      className={[
+        'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition',
+        primary ? 'bg-amber-300/[0.08] hover:bg-amber-300/[0.14]' : 'hover:bg-white/[0.05]',
+      ].join(' ')}
+    >
+      <Airplay size={18} className={primary ? 'shrink-0 text-amber-200' : 'shrink-0 text-ink-dim'} />
+      <span className="min-w-0 flex-1">
+        <span className={primary ? 'block text-[13.5px] font-medium text-amber-100' : 'block text-[13.5px] font-medium text-ink'}>
+          AirPlay / Apple TV
+        </span>
+        <span className="block text-[11px] leading-4 text-ink-faint">
+          {caps.airplay
+            ? platform.inApp
+              ? 'Abre a lista de TVs — se não abrir, use o Safari'
+              : 'Abrir a lista de TVs do iPhone'
+            : 'Sem AirPlay aqui — use o ícone nos controles do vídeo'}
+        </span>
+      </span>
+      <ChevronRight size={16} className="text-ink-ghost" />
+    </button>
+  )
+
+  const remoteRow = (
+    <button
+      type="button"
+      onClick={() => void remotePick()}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/[0.05]"
+    >
+      <MonitorPlay size={18} className="shrink-0 text-ink-dim" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-medium text-ink">Outras telas</span>
+        <span className="block text-[11px] text-ink-faint">Seletor do próprio navegador</span>
+      </span>
+      <ChevronRight size={16} className="text-ink-ghost" />
+    </button>
+  )
+
   if (!video) return null
 
   return (
@@ -314,73 +406,20 @@ export function CastControl({
               </div>
 
               <div className="p-2">
-                <button
-                  type="button"
-                  onClick={() => setSheet(null)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/[0.05]"
-                >
-                  <Smartphone size={18} className="shrink-0 text-ink-dim" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-medium text-ink">Este aparelho</span>
-                    <span className="block text-[11px] text-ink-faint">Reproduzir aqui no celular</span>
-                  </span>
-                  <Check size={16} className="text-amber-300" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void connectCast()}
-                  disabled={!sdkReady || busy}
-                  className={[
-                    'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition',
-                    sdkReady ? 'hover:bg-white/[0.05]' : 'cursor-not-allowed opacity-60',
-                  ].join(' ')}
-                >
-                  <Cast size={18} className="shrink-0 text-ink-dim" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-medium text-ink">{DEVICE_LABEL}</span>
-                    <span className="block text-[11px] leading-4 text-ink-faint">
-                      {busy
-                        ? 'Procurando aparelhos…'
-                        : sdkReady
-                          ? 'Escolher a TV na mesma rede'
-                          : 'Indisponível neste navegador — precisa do Chrome (Android/PC)'}
-                    </span>
-                  </span>
-                  {sdkReady && <ChevronRight size={16} className="text-ink-ghost" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={airplayPick}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/[0.05]"
-                >
-                  <Airplay size={18} className="shrink-0 text-ink-dim" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-medium text-ink">AirPlay / Apple TV</span>
-                    <span className="block text-[11px] leading-4 text-ink-faint">
-                      {caps.airplay
-                        ? 'Abrir a lista de TVs do iPhone/Mac'
-                        : 'Sem AirPlay aqui — no iPhone use o ícone nos controles do vídeo'}
-                    </span>
-                  </span>
-                  <ChevronRight size={16} className="text-ink-ghost" />
-                </button>
-
-                {caps.remote && (
-                  <button
-                    type="button"
-                    onClick={() => void remotePick()}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/[0.05]"
-                  >
-                    <MonitorPlay size={18} className="shrink-0 text-ink-dim" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[13.5px] font-medium text-ink">Outras telas</span>
-                      <span className="block text-[11px] text-ink-faint">Seletor do próprio navegador</span>
-                    </span>
-                    <ChevronRight size={16} className="text-ink-ghost" />
-                  </button>
+                {platform.isIOS ? (
+                  <>
+                    {airplayRow(true)}
+                    {thisDeviceRow}
+                    {chromecastRow}
+                  </>
+                ) : (
+                  <>
+                    {thisDeviceRow}
+                    {chromecastRow}
+                    {airplayRow(false)}
+                  </>
                 )}
+                {caps.remote && remoteRow}
 
                 {note && (
                   <p className="mx-1 mt-1 rounded-xl border border-amber-200/25 bg-amber-300/[0.08] px-3 py-2.5 text-[11.5px] leading-4 text-amber-100/90">
@@ -388,10 +427,11 @@ export function CastControl({
                   </p>
                 )}
 
-                {!sdkReady && (
+                {platform.isIOS && (
                   <p className="mx-1 mt-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5 text-[11px] leading-4 text-ink-faint">
-                    O iPhone não enxerga Chromecast em sites (só AirPlay). Para transmitir no Chromecast, abra o
-                    Sessão no Chrome do Android ou do computador.
+                    {platform.inApp
+                      ? 'Você está no navegador de um app (Instagram, Facebook…), que bloqueia o AirPlay. Abra o Sessão no Safari para transmitir.'
+                      : 'No iPhone só o AirPlay alcança a TV. Chromecast em site não é suportado pela Apple — para ele, use o Chrome no Android ou no computador.'}
                   </p>
                 )}
               </div>
