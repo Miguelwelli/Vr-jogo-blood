@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { SITE_URL } from '@/lib/site'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
     const response = await fetch(target, {
       headers: {
         accept: 'application/json',
-        'user-agent': 'Sessao/1.0 (+https://vercel.app)',
+        'user-agent': `Sessao/1.0 (+${SITE_URL})`,
       },
       signal: AbortSignal.timeout(8000),
       next: { revalidate: 600 },

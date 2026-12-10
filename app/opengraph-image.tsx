@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og'
+import { SITE_HOST } from '@/lib/site'
 
 export const alt = 'Sessão — cinema sem fim'
 export const size = { width: 1200, height: 630 }
@@ -94,7 +95,7 @@ export default async function OpengraphImage() {
             paddingTop: 24,
           }}
         >
-          <span>sessao.vercel.app</span>
+          <span>{SITE_HOST}</span>
           <span>Perfis · Busca · Minha lista · Addons</span>
         </div>
       </div>

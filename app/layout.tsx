@@ -6,9 +6,10 @@ import './globals.css'
 import { StoreProvider } from '@/lib/store'
 import { ToastProvider } from '@/components/Toast'
 import { AppShell } from '@/components/AppShell'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://sessao.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Sessão — cinema sem fim',
     template: '%s · Sessão',
