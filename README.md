@@ -155,9 +155,24 @@ Cada suíte imprime `*_TEST_RESULT: PASS|FAIL` e sai com código 0/1.
 ```
 
 O ZIP contém só fontes (sem `.godot/`, caches ou binários): extraia e abra a
-pasta com o Godot 4.3 (*Import → project.godot → Play*). O script usa
-`git ls-files --cached --others --exclude-standard`, então funciona mesmo antes
-do primeiro commit.
+pasta com o Godot 4.3 (*Import → project.godot → Play*).
+
+> **Por que as entradas de diretório importam.** O instalador do Godot
+> (`editor/project_manager/project_dialog.cpp`) cria pastas com `make_dir()`
+> **só para entradas que terminam em `/`** e, para arquivos, abre direto — ele
+> nunca cria o diretório-pai de um arquivo. Um ZIP gerado como lista de nomes
+> (`zip -@`) não tem essas entradas, então todo arquivo em subpasta falha com
+> *"Os arquivos a seguir falharam ao serem extraídos do pacote"*. Por isso o
+> `tools/package.sh` usa `zip -r` (que grava os diretórios) e valida o resultado.
+
+Verificação do pacote (roda também no `tools/test.sh`):
+
+```bash
+python3 tools/verify_zip.py dist/AuroraRoyale-Godot.zip
+```
+
+O script replica o laço de extração do Godot 4.3 arquivo por arquivo, sem
+`mkdir -p`, e falha se qualquer entrada não puder ser escrita.
 
 ---
 

@@ -31,6 +31,19 @@ for suite in "${SUITES[@]}"; do
     FAILED=1
   fi
 done
+# Packaging check: the delivery ZIP must be installable by Godot's Project Manager.
+if [ -f dist/AuroraRoyale-Godot.zip ]; then
+  echo
+  echo "=== dist/AuroraRoyale-Godot.zip ==="
+  if ! python3 tools/verify_zip.py dist/AuroraRoyale-Godot.zip; then
+    echo "!! ZIP is not Godot-installable"
+    FAILED=1
+  fi
+else
+  echo
+  echo "(skipping ZIP check: run tools/package.sh first)"
+fi
+
 echo
 if [ "$FAILED" -eq 0 ]; then
   echo "ALL TEST SUITES PASSED"
