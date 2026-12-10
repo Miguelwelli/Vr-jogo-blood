@@ -1,0 +1,21 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f3f66"/>
+      <stop offset="1" stop-color="#4d8fb8"/>
+    </linearGradient>
+    <linearGradient id="aurora" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#38e8c0"/>
+      <stop offset="0.55" stop-color="#7a6bff"/>
+      <stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#sky)"/>
+  <path d="M0 96 L34 62 L58 88 L78 54 L128 104 L128 128 L0 128 Z" fill="#2f6b4f"/>
+  <path d="M0 104 L40 78 L70 100 L96 76 L128 112 L128 128 L0 128 Z" fill="#1f4d3a"/>
+  <path d="M18 46 C40 18 62 20 78 42 C92 60 106 40 116 28" stroke="url(#aurora)" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <rect x="46" y="74" width="36" height="36" rx="4" fill="#d8e6f2" opacity="0.92"/>
+  <rect x="46" y="74" width="36" height="36" rx="4" fill="none" stroke="#ffb347" stroke-width="3"/>
+  <line x1="64" y1="74" x2="64" y2="110" stroke="#ffb347" stroke-width="2.5"/>
+  <line x1="46" y1="92" x2="82" y2="92" stroke="#ffb347" stroke-width="2.5"/>
+</svg>
