@@ -23,6 +23,7 @@ import {
   addonSupports,
   fetchStreams,
   fetchSubtitles,
+  resolveImdbId,
   type StreamGroup,
 } from '@/lib/addons'
 import { isPortugueseStream, ptTagFor, ptWeight } from '@/lib/ptbr'
@@ -125,6 +126,17 @@ interface StreamSheetProps {
   background?: string
 }
 
+/** Chave para não repetir a mesma fonte vinda das duas consultas. */
+function streamKey(stream: Stream): string {
+  return (
+    stream.url ??
+    stream.infoHash ??
+    stream.externalUrl ??
+    stream.ytId ??
+    `${stream.name ?? ''}|${stream.title ?? ''}`
+  )
+}
+
 export function StreamSheet({
   open,
   onClose,
@@ -153,19 +165,57 @@ export function StreamSheet({
 
   // Addons brasileiros listam pelo TMDB mas só respondem stream para o ID do
   // IMDb — consultar com o id errado devolvia "nenhuma fonte".
-  const sourceId = imdbId && /^tt\d+$/.test(imdbId) ? imdbId : id
+  // Anime do Kitsu quase nunca traz imdb_id: aí a gente resolve pelo nome,
+  // porque os addons com dublagem/legenda em PT só respondem por IMDb.
+  const bridged = useAsync(
+    () =>
+      !imdbId && !/^tt\d+$/.test(id) && name.length > 2
+        ? resolveImdbId(addons, type, name)
+        : Promise.resolve(null),
+    [signature, type, id, imdbId, name],
+    { enabled: open },
+  )
+  const sourceId = imdbId && /^tt\d+$/.test(imdbId) ? imdbId : (bridged.data ?? id)
 
   // Anime costuma vir do Kitsu com temporada própria: o episódio no IMDb pode
   // estar em outra temporada, então cada consulta usa a sua numeração.
   const primarySeason = imdbSeason ?? season
   const primaryEpisode = imdbEpisode ?? episode
 
+  // Pergunta pelos DOIS ids: os addons brasileiros respondem pelo IMDb, os de
+  // anime (Meteor, TorrentsDB, HdHub, Flix-Streams) respondem pelo Kitsu. Antes
+  // o app só caía para o segundo id se o primeiro voltasse vazio — um stream
+  // inútil do primeiro addon já escondia o acervo de anime inteiro.
   const state = useAsync(
     async () => {
-      const primary = await fetchStreams(addons, type, sourceId, primarySeason, primaryEpisode)
-      if (primary.some((group) => group.streams.length > 0) || sourceId === id) return primary
-      // Fallback: alguns addons só entendem o id do catálogo de origem.
-      return fetchStreams(addons, type, id, season, episode)
+      const attempts =
+        sourceId === id
+          ? [{ id, season, episode }]
+          : [
+              { id: sourceId, season: primarySeason, episode: primaryEpisode },
+              { id, season, episode },
+            ]
+      const results = await Promise.all(
+        attempts.map((attempt) => fetchStreams(addons, type, attempt.id, attempt.season, attempt.episode)),
+      )
+      const merged = new Map<string, StreamGroup>()
+      for (const groups of results) {
+        for (const group of groups) {
+          const current = merged.get(group.addonUrl)
+          if (!current) {
+            merged.set(group.addonUrl, { ...group, streams: [...group.streams] })
+            continue
+          }
+          const seen = new Set(current.streams.map(streamKey))
+          for (const stream of group.streams) {
+            const key = streamKey(stream)
+            if (seen.has(key)) continue
+            seen.add(key)
+            current.streams.push(stream)
+          }
+        }
+      }
+      return [...merged.values()]
     },
     [signature, type, id, sourceId, season, episode, primarySeason, primaryEpisode],
     { enabled: open },
@@ -178,8 +228,12 @@ export function StreamSheet({
   )
 
   const subtitles = useAsync(
-    () => fetchSubtitles(addons, type, sourceId, primarySeason, primaryEpisode),
-    [signature, type, sourceId, primarySeason, primaryEpisode],
+    async () => {
+      const primary = await fetchSubtitles(addons, type, sourceId, primarySeason, primaryEpisode)
+      if (primary.length || sourceId === id) return primary
+      return fetchSubtitles(addons, type, id, season, episode)
+    },
+    [signature, type, id, sourceId, season, episode, primarySeason, primaryEpisode],
     { enabled: open },
   )
 
@@ -194,7 +248,11 @@ export function StreamSheet({
           // "instale no Stremio") não entra na lista: o Sessão não leva pra fora.
           streams: group.streams.filter(
             (stream) =>
-              !isPromoStream(stream) && !isOwnAddonSiteStream(stream, group.addonUrl),
+              !isPromoStream(stream) &&
+              !isOwnAddonSiteStream(stream, group.addonUrl) &&
+              // Sem url/infoHash/ytId não há o que tocar: "abrir no site do
+              // addon" nunca é uma fonte do Sessão.
+              !isExternalOnlyStream(stream),
           ),
         }))
         .filter((group) => group.streams.length > 0),
@@ -534,8 +592,9 @@ export function StreamSheet({
                 : 'Nenhuma fonte encontrada para este título.'}
             </p>
             <p className="max-w-sm text-[11.5px] leading-5 text-ink-ghost">
-              O addon listou este título, mas ainda não tem arquivo para ele — comum em lançamentos
-              das últimas semanas. Tente atualizar ou procure outro addon de fontes.
+              {/^(kitsu|mal|anilist|anidb)[:-]/i.test(id)
+                ? 'Anime depende de addons específicos: Anime Kitsu, Meteor, TorrentsDB, HdHub e Flix-Streams precisam estar ativos em Addons. Vale tentar outra temporada ou outro episódio.'
+                : 'O addon listou este título, mas ainda não tem arquivo para ele — comum em lançamentos das últimas semanas. Tente atualizar ou procure outro addon de fontes.'}
             </p>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
               <Link href="/buscar" onClick={onClose} className="btn-ghost h-8 px-3 text-[11.5px]">

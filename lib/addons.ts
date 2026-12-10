@@ -760,6 +760,68 @@ interface MetaResponse {
   meta?: MetaDetail
 }
 
+/** Nome comparável: sem acento, sem ano, sem pontuação. */
+function comparableTitle(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/**
+ * Anime de catálogo Kitsu costuma não trazer `imdb_id`. Sem ele, os addons
+ * brasileiros (que respondem por IMDb) nunca são consultados e o título fica
+ * só com torrent. Aqui a gente acha o id do IMDb buscando o nome nos addons de
+ * catálogo — só aceita quando o nome bate exatamente.
+ */
+export async function resolveImdbId(
+  addons: InstalledAddon[],
+  type: MediaType,
+  name: string,
+): Promise<string | null> {
+  const wanted = comparableTitle(name)
+  if (wanted.length < 3) return null
+  const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
+  const attempts: Promise<MetaPreview[]>[] = []
+  for (const addon of enabled) {
+    const catalogs = searchableCatalogs(addon)
+    for (const catalog of catalogs) {
+      const catalogType = normalizeMediaType(catalog.type)
+      if (!catalogType) continue
+      attempts.push(
+        fetchCatalog({
+          addonUrl: addon.url,
+          type: catalogType,
+          apiType: catalog.type,
+          catalogId: catalog.id,
+          search: name,
+        }).then((metas) => metas.filter((meta) => normalizeMediaType(meta.type) === type)),
+      )
+      if (attempts.length >= 6) break
+    }
+    if (attempts.length >= 6) break
+  }
+  if (!attempts.length) return null
+  const lists = await Promise.all(attempts.map((task) => task.catch(() => [] as MetaPreview[])))
+  for (const list of lists) {
+    for (const meta of list) {
+      if (!/^tt\d+/.test(meta.id)) continue
+      if (comparableTitle(meta.name) === wanted) return meta.id
+    }
+  }
+  return null
+}
+
+/** Alguns addons respondem 200 com `meta.name` de erro em vez de 404. */
+function looksLikeErrorText(value: string): boolean {
+  return /error getting|please try again|try again later|failed to (fetch|load)|internal server error|não encontrad|erro ao carregar/i.test(
+    value,
+  )
+}
+
 export async function fetchMeta(
   addons: InstalledAddon[],
   type: MediaType,
@@ -779,7 +841,7 @@ export async function fetchMeta(
         `/meta/${apiMediaType(type, id)}/${id}.json`,
       )
       const meta = isRecord(data) ? (data as MetaResponse).meta : undefined
-      if (meta && typeof meta.name === 'string') {
+      if (meta && typeof meta.name === 'string' && !looksLikeErrorText(meta.name)) {
         return { ...meta, type }
       }
     } catch {
