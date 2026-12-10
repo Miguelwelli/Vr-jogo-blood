@@ -1,0 +1,7 @@
+# gdlint configuration (used by the Arena dev tooling, see docs/DEVELOPMENT.md)
+max-line-length: 220
+disable:
+  - class-definitions-order
+  - function-name
+  - max-returns
+  - expression-not-assigned

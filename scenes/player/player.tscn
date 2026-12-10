@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/util/humanoid_rig.gd" id="2_rig"]
+[ext_resource type="Script" path="res://scripts/camera/third_person_camera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_holder.gd" id="4_holder"]
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_player")
+
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("2_rig")
+
+[node name="CameraRig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+script = ExtResource("3_camera")
+
+[node name="WeaponHolder" type="Node3D" parent="."]
+script = ExtResource("4_holder")

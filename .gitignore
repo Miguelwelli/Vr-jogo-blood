@@ -1,0 +1,19 @@
+# Godot
+.godot/
+*.translation
+export.cfg
+export_credentials.cfg
+.mono/
+
+# Builds / distribution artefacts
+dist/
+build/
+*.apk
+*.aab
+*.pck
+*.zip
+!docs/*.zip
+
+# Local tooling
+.arena/
+.DS_Store
