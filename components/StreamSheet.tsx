@@ -119,6 +119,7 @@ interface StreamSheetProps {
   imdbSeason?: number
   imdbEpisode?: number
   name: string
+  year?: string | number
   season?: number
   episode?: number
   episodeName?: string
@@ -146,6 +147,7 @@ export function StreamSheet({
   imdbSeason,
   imdbEpisode,
   name,
+  year,
   season,
   episode,
   episodeName,
@@ -170,9 +172,9 @@ export function StreamSheet({
   const bridged = useAsync(
     () =>
       !imdbId && !/^tt\d+$/.test(id) && name.length > 2
-        ? resolveImdbId(addons, type, name)
+        ? resolveImdbId(addons, type, name, year)
         : Promise.resolve(null),
-    [signature, type, id, imdbId, name],
+    [signature, type, id, imdbId, name, year],
     { enabled: open },
   )
   const sourceId = imdbId && /^tt\d+$/.test(imdbId) ? imdbId : (bridged.data ?? id)

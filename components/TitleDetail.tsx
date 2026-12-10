@@ -537,6 +537,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         imdbSeason={selected.imdbSeason}
         imdbEpisode={selected.imdbEpisode}
         name={meta?.name ?? ''}
+        year={meta?.year ?? meta?.releaseInfo}
         season={selected.season}
         episode={selected.episode}
         episodeName={selected.episodeName}

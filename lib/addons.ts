@@ -775,12 +775,14 @@ function comparableTitle(value: string): string {
  * Anime de catálogo Kitsu costuma não trazer `imdb_id`. Sem ele, os addons
  * brasileiros (que respondem por IMDb) nunca são consultados e o título fica
  * só com torrent. Aqui a gente acha o id do IMDb buscando o nome nos addons de
- * catálogo — só aceita quando o nome bate exatamente.
+ * catálogo — só aceita quando o nome bate exatamente (o ano desempata
+ * remakes homônimos, tipo "Fruits Basket" 2001 x 2019).
  */
 export async function resolveImdbId(
   addons: InstalledAddon[],
   type: MediaType,
   name: string,
+  year?: string | number,
 ): Promise<string | null> {
   const wanted = comparableTitle(name)
   if (wanted.length < 3) return null
@@ -806,13 +808,18 @@ export async function resolveImdbId(
   }
   if (!attempts.length) return null
   const lists = await Promise.all(attempts.map((task) => task.catch(() => [] as MetaPreview[])))
+  const wantedYear = String(year ?? '').match(/\d{4}/)?.[0] ?? ''
+  let fallback: string | null = null
   for (const list of lists) {
     for (const meta of list) {
       if (!/^tt\d+/.test(meta.id)) continue
-      if (comparableTitle(meta.name) === wanted) return meta.id
+      if (comparableTitle(meta.name) !== wanted) continue
+      const metaYear = `${meta.year ?? ''} ${meta.releaseInfo ?? ''}`.match(/\d{4}/)?.[0] ?? ''
+      if (!wantedYear || metaYear === wantedYear) return meta.id
+      if (!fallback) fallback = meta.id
     }
   }
-  return null
+  return fallback
 }
 
 /** Alguns addons respondem 200 com `meta.name` de erro em vez de 404. */
