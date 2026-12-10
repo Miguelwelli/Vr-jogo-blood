@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Captions, ExternalLink, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useBodyLock } from '@/lib/hooks'
 import { Portal } from './Portal'
@@ -119,8 +119,14 @@ export function PlayerModal({
 }: PlayerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
-  // O botão de transmitir precisa do elemento <video> montado.
+  // O botão de transmitir precisa do elemento <video> montado. A ref é estável
+  // porque o modal é renderizado num portal: o <video> só entra no DOM depois
+  // do primeiro commit, e é o `videoEl` no efeito abaixo que destrava o play.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
+  const bindVideo = useCallback((element: HTMLVideoElement | null) => {
+    videoRef.current = element
+    setVideoEl(element)
+  }, [])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [playing, setPlaying] = useState(false)
@@ -187,7 +193,7 @@ export function PlayerModal({
       hlsRef.current?.destroy()
       hlsRef.current = null
     }
-  }, [src, upgraded, attempt, reloadKey])
+  }, [src, upgraded, attempt, reloadKey, videoEl])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -273,10 +279,7 @@ export function PlayerModal({
         {/* x-webkit-airplay libera o AirPlay no iOS. */}
         <video
           key={`${reloadKey}-${attempt}`}
-          ref={(element) => {
-            videoRef.current = element
-            setVideoEl(element)
-          }}
+          ref={bindVideo}
           controls
           playsInline
           autoPlay
