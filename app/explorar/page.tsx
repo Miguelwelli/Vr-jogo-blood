@@ -40,27 +40,30 @@ function ExploreView() {
   const [genre, setGenre] = useState<string | null>(genreParam)
   const title = params.get('title') ?? (type === 'series' ? 'Séries' : 'Filmes')
   const core = coreAddonUrl(addons)
+  // Prateleiras de addons específicos (PT-BR) carregam do próprio addon.
+  const requested = params.get('addon')
+  const source = requested && addons.some((addon) => addon.url === requested) ? requested : core
   const signature = addons.map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`).join('|')
   const [more, setMore] = useState<MetaPreview[]>([])
   const [loadingMore, setLoadingMore] = useState(false)
 
   const genres = useMemo(() => {
     const def = addons
-      .find((addon) => addon.url === core)
+      .find((addon) => addon.url === source)
       ?.manifest?.catalogs?.find((item) => item.type === type && item.id === catalog)
     const list = def?.genres?.filter((item) => !/^\d{4}$/.test(item))
     return list?.length ? list : FALLBACK_GENRES
-  }, [addons, core, type, catalog])
+  }, [addons, source, type, catalog])
 
   const state = useAsync(
     () =>
       fetchCatalog({
-        addonUrl: core,
+        addonUrl: source,
         type,
         catalogId: catalog,
         genre: genre ?? undefined,
       }),
-    [core, type, catalog, genre, signature],
+    [source, type, catalog, genre, signature],
   )
 
   useEffect(() => {
@@ -78,7 +81,7 @@ function ExploreView() {
     setLoadingMore(true)
     try {
       const next = await fetchCatalog({
-        addonUrl: core,
+        addonUrl: source,
         type,
         catalogId: catalog,
         genre: genre ?? undefined,

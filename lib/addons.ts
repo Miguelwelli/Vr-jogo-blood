@@ -431,24 +431,28 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
   const rows: CatalogRow[] = []
 
   // Prateleiras em português primeiro: addons PT-BR (FenixFlix, Mico-Leão…).
-  for (const addon of enabled) {
-    if (addon.lang !== 'pt') continue
-    const catalogs = (addon.manifest?.catalogs ?? []).filter(
-      (catalog) =>
-        ALLOWED_TYPES.includes(catalog.type as MediaType) &&
-        !catalog.extraRequired?.length &&
-        !catalog.extra?.some((extra) => extra.isRequired),
-    )
-    for (const catalog of catalogs.slice(0, 2)) {
-      rows.push({
-        key: `pt-${addonHost(addon.url)}-${catalog.type}-${catalog.id}`,
-        title: catalog.name?.trim() || addonLabel(addon),
-        subtitle: 'Em português, dublado ou legendado',
-        addon: addon.url,
-        type: catalog.type as MediaType,
-        catalogId: catalog.id,
-      })
+  try {
+    for (const addon of enabled) {
+      if (addon.lang !== 'pt') continue
+      const catalogs = (addon.manifest?.catalogs ?? []).filter(
+        (catalog) =>
+          ALLOWED_TYPES.includes(catalog.type as MediaType) &&
+          !catalog.extraRequired?.length &&
+          !catalog.extra?.some((extra) => extra.isRequired),
+      )
+      for (const catalog of catalogs.slice(0, 2)) {
+        rows.push({
+          key: `pt-${addonHost(addon.url)}-${catalog.type}-${catalog.id}`,
+          title: catalog.name?.trim() || addonLabel(addon),
+          subtitle: 'Em português, dublado ou legendado',
+          addon: addon.url,
+          type: catalog.type as MediaType,
+          catalogId: catalog.id,
+        })
+      }
     }
+  } catch {
+    // Um addon com manifesto estranho nunca deve derrubar a página inicial.
   }
 
   if (!core) return rows

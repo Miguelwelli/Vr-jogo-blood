@@ -246,7 +246,12 @@ export function PosterCard({ meta, rank, fluid }: { meta: MetaPreview; rank?: nu
 /* -------------------------------------------------------------------------- */
 
 function exploreHref(row: CatalogRow): string {
-  const params = new URLSearchParams({ type: row.type, catalog: row.catalogId, title: row.title })
+  const params = new URLSearchParams({
+    type: row.type,
+    catalog: row.catalogId,
+    title: row.title,
+    addon: row.addon,
+  })
   if (row.genre) params.set('genre', row.genre)
   return `/explorar?${params.toString()}`
 }
