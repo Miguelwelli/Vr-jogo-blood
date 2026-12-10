@@ -559,6 +559,12 @@ function hasCatalog(addon: InstalledAddon, type: string, id: string): boolean {
 
 const STREAMING_SHELVES: { key: string; title: string; slug: string; subtitle: string }[] = [
   {
+    key: 'streaming-netflix',
+    title: 'Netflix',
+    slug: 'nfx',
+    subtitle: 'Filmes e séries da Netflix, em português',
+  },
+  {
     key: 'streaming-disney',
     title: 'Disney+',
     slug: 'dnp',
@@ -575,6 +581,18 @@ const STREAMING_SHELVES: { key: string; title: string; slug: string; subtitle: s
     title: 'HBO Max',
     slug: 'mxx',
     subtitle: 'Filmes e séries da HBO Max, em português',
+  },
+  {
+    key: 'streaming-globoplay',
+    title: 'Globoplay',
+    slug: 'gop',
+    subtitle: 'Filmes e séries do Globoplay, em português',
+  },
+  {
+    key: 'streaming-pluto',
+    title: 'Pluto TV',
+    slug: 'ptv',
+    subtitle: 'Filmes e séries da Pluto TV, em português',
   },
 ]
 
