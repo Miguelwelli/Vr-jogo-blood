@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Captions, ExternalLink, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useBodyLock } from '@/lib/hooks'
+import { Portal } from './Portal'
 import { cn, httpsVariant, isHlsUrl, srtToVtt, subtitleLanguageName } from '@/lib/utils'
 import type { SubtitleTrack } from '@/lib/addons'
 
@@ -18,6 +19,12 @@ export function TrailerModal({
   onClose: () => void
 }) {
   useBodyLock(true)
+  // O YouTube recusa o player embutido sem `origin`/referrer (erro 153).
+  const [origin, setOrigin] = useState('')
+
+  useEffect(() => {
+    setOrigin(window.location.origin)
+  }, [])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -28,8 +35,9 @@ export function TrailerModal({
   }, [onClose])
 
   return (
+    <Portal>
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center bg-noir-950/90 px-4 backdrop-blur-xl"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-noir-950/90 px-4 backdrop-blur-xl"
       role="dialog"
       aria-modal="true"
       aria-label={`Trailer de ${title}`}
@@ -54,14 +62,30 @@ export function TrailerModal({
         </div>
         <div className="yt-frame relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-lift">
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+            src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1${
+              origin ? `&origin=${encodeURIComponent(origin)}` : ''
+            }`}
             title={`Trailer de ${title}`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
         </div>
+        <p className="mt-2 text-center text-[11px] text-ink-faint">
+          Se o trailer não carregar, o estúdio bloqueou a reprodução aqui —{' '}
+          <a
+            href={`https://www.youtube.com/watch?v=${ytId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-amber underline decoration-amber/40 underline-offset-2"
+          >
+            abrir no YouTube
+          </a>
+          .
+        </p>
       </div>
     </div>
+    </Portal>
   )
 }
 
@@ -220,7 +244,8 @@ export function PlayerModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[96] bg-black">
+    <Portal>
+    <div className="fixed inset-0 z-[130] bg-black">
       <div ref={wrapperRef} className="relative flex h-full w-full flex-col bg-black">
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/80 to-transparent p-4 pb-14 sm:p-6 sm:pb-16">
           <div className="flex items-start justify-between gap-4">
@@ -447,6 +472,7 @@ export function PlayerModal({
         </div>
       </div>
     </div>
+    </Portal>
   )
 }
 
@@ -481,8 +507,9 @@ export function Sheet({
   if (!open) return null
 
   return (
+    <Portal>
     <div
-      className="fixed inset-0 z-[92] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
+      className="fixed inset-0 z-[118] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -513,5 +540,6 @@ export function Sheet({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">{children}</div>
       </div>
     </div>
+    </Portal>
   )
 }
