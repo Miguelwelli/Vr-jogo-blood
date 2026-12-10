@@ -84,6 +84,14 @@ vercel --prod
 
 ou importe o repositório no painel da Vercel (framework detectado: **Next.js**).
 
+**No ar:** https://sessao-wine.vercel.app — projeto `sessao`, deploy automático a
+partir da branch `arena/b346114a-vr-jogo-blood`.
+
+> A URL canônica é a do projeto (`sessao-wine.vercel.app`). Os aliases por deploy
+> (`*-edina-marques.vercel.app`) ficam atrás da "Deployment Protection" da Vercel.
+> Para usar um domínio próprio, basta adicioná-lo ao projeto — `metadataBase`, OG
+> e canonical passam a apontar para ele automaticamente.
+
 ---
 
 ## Privacidade
