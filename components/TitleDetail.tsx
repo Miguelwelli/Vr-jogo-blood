@@ -58,6 +58,9 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
     season?: number
     episode?: number
     episodeName?: string
+    imdbId?: string
+    imdbSeason?: number
+    imdbEpisode?: number
   }>({})
   const [trailerOpen, setTrailerOpen] = useState(false)
   const [season, setSeason] = useState<number | null>(null)
@@ -82,8 +85,31 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
     if (meta?.name) document.title = `${meta.name} · Sessão`
   }, [meta?.name])
 
+  // Addons de anime (Kitsu) numeram temporadas por conta própria; quando o
+  // episódio traz o par do IMDb, usamos ele para consultar as fontes.
+  const imdbHintFor = (seasonNumber?: number, episodeNumber?: number) => {
+    if (!meta?.videos || seasonNumber === undefined || episodeNumber === undefined) return {}
+    const match = meta.videos.find(
+      (video) =>
+        video.season === seasonNumber &&
+        (video.episode ?? video.number) === episodeNumber &&
+        !!video.imdb_id,
+    )
+    if (!match?.imdb_id) return {}
+    return {
+      imdbId: match.imdb_id,
+      imdbSeason: match.imdbSeason,
+      imdbEpisode: match.imdbEpisode,
+    }
+  }
+
   const play = (episode?: { season?: number; episode?: number; name?: string }) => {
-    setSelected({ season: episode?.season, episode: episode?.episode, episodeName: episode?.name })
+    setSelected({
+      season: episode?.season,
+      episode: episode?.episode,
+      episodeName: episode?.name,
+      ...imdbHintFor(episode?.season, episode?.episode),
+    })
     setSheetOpen(true)
   }
 
@@ -213,7 +239,11 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
               <div className="order-1 min-w-0 flex-1 sm:order-2">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-faint">
                   <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider">
-                    {type === 'series' ? 'Série' : 'Filme'}
+                    {/^kitsu|^mal|^anilist|^anidb/i.test(id)
+                      ? 'Anime'
+                      : type === 'series'
+                        ? 'Série'
+                        : 'Filme'}
                   </span>
                   {year && <span className="text-ink-dim">{year}</span>}
                   {meta.releaseInfo && meta.releaseInfo !== year && (
@@ -503,7 +533,9 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         onClose={() => setSheetOpen(false)}
         type={type}
         id={id}
-        imdbId={meta?.imdb_id ?? meta?.behaviorHints?.defaultVideoId}
+        imdbId={selected.imdbId ?? meta?.imdb_id ?? meta?.behaviorHints?.defaultVideoId}
+        imdbSeason={selected.imdbSeason}
+        imdbEpisode={selected.imdbEpisode}
         name={meta?.name ?? ''}
         season={selected.season}
         episode={selected.episode}

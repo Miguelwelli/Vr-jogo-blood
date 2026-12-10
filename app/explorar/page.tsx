@@ -36,6 +36,8 @@ function ExploreView() {
   const { addons, profile } = useStore()
   const type: MediaType = params.get('type') === 'series' ? 'series' : 'movie'
   const catalog = params.get('catalog') ?? 'top'
+  // Addons de anime usam `anime` na URL do catálogo, exibido como série.
+  const apiParam = params.get('api') ?? undefined
   const genreParam = params.get('genre')
   const [genre, setGenre] = useState<string | null>(genreParam)
   const title = params.get('title') ?? (type === 'series' ? 'Séries' : 'Filmes')
@@ -50,7 +52,7 @@ function ExploreView() {
   const genres = useMemo(() => {
     const def = addons
       .find((addon) => addon.url === source)
-      ?.manifest?.catalogs?.find((item) => item.type === type && item.id === catalog)
+      ?.manifest?.catalogs?.find((item) => item.id === catalog)
     const list = def?.genres?.filter((item) => !/^\d{4}$/.test(item))
     return list?.length ? list : FALLBACK_GENRES
   }, [addons, source, type, catalog])
@@ -60,10 +62,11 @@ function ExploreView() {
       fetchCatalog({
         addonUrl: source,
         type,
+        apiType: apiParam,
         catalogId: catalog,
         genre: genre ?? undefined,
       }),
-    [source, type, catalog, genre, signature],
+    [source, type, catalog, genre, apiParam, signature],
   )
 
   useEffect(() => {
@@ -83,6 +86,7 @@ function ExploreView() {
       const next = await fetchCatalog({
         addonUrl: source,
         type,
+        apiType: apiParam,
         catalogId: catalog,
         genre: genre ?? undefined,
         skip: (state.data?.length ?? 0) + more.length,

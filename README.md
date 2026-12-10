@@ -33,6 +33,7 @@ O Sessão fala o mesmo contrato dos addons do Stremio:
 <addon>/meta/{type}/{id}.json
 <addon>/stream/{type}/{id}.json        (séries: tt0000000:1:1)
 <addon>/subtitles/{type}/{id}.json     (séries: tt0000000:1:1)
+<addon>/catalog/anime/{id}.json        (anime: ids kitsu:7442, episódio kitsu:7442:5)
 ```
 
 **Duas camadas de transporte**, com fallback automático:
@@ -42,7 +43,8 @@ O Sessão fala o mesmo contrato dos addons do Stremio:
 
 ### Kit inicial
 
-O app nasce com dez addons, com prioridade para conteúdo em português:
+O app nasce com vinte addons: dez gerais, com prioridade para conteúdo em português, e dez de
+**desenhos e animes**. Os de catálogo vêm primeiro porque é o que alimenta a página inicial:
 
 | Addon | O que traz |
 | --- | --- |
@@ -56,6 +58,16 @@ O app nasce com dez addons, com prioridade para conteúdo em português:
 | Brazuca Torrents | torrents nacionais (P2P) |
 | OpenSubtitles v3 | legendas, português primeiro |
 | WatchHub | onde assistir cada título nos streamings |
+| **Anime Kitsu** | catálogo de anime (em alta, no ar, mais bem avaliados), metadados por episódio e legendas |
+| **Streaming Catalogs Plus** | prateleiras por serviço de streaming, incluindo o catálogo de anime |
+| **Veyra** 🇧🇷 | catálogo PT-BR + fontes HTTP que tocam direto no app, sem torrent |
+| **Flix-Streams** | filmes, séries, anime e desenhos, com fontes 4K e legendas embutidas |
+| **Flix-Streams Free** | versão gratuita: HDHub, Dailymotion e canais ao vivo |
+| **HdHub** | animes e desenhos em HLS, por ID do Kitsu — abre no player |
+| **Meteor** | torrents de anime casados por franquia, temporada e episódio |
+| **TorrentsDB** | Nyaa, AnimeTosho e TokyoTosho (o acervo de anime em torrent) |
+| **Comet** | agregador de torrents com filtro de qualidade e idioma |
+| **MediaFusion** | fontes da comunidade com curadoria de anime |
 
 Todos entram uma única vez (marcador `seed` no estado local): se você remover ou desativar um
 deles, ele não volta. Qualquer addon pode ser trocado em **Addons**.
@@ -83,6 +95,22 @@ lib/
 ```
 
 ---
+
+### Desenhos e animes
+
+O addon de catálogo de anime fala um dialeto próprio do protocolo: os títulos são do **Kitsu**
+(`kitsu:7442`), o catálogo é servido em `/catalog/anime/…` e o episódio na forma `kitsu:7442:5`.
+O Sessão trata isso como cidadão de primeira classe:
+
+- O tipo `anime` aparece como **série** na interface, mas a URL do addon continua `anime` — o app
+  guarda os dois (`type` e `apiType`) na prateleira.
+- IDs de anime (`kitsu`, `mal`, `anilist`, `anidb`) entram na busca, nas listas e no histórico.
+- Ao abrir um título, o app usa o **mapa de episódios**: se o episódio do Kitsu aponta para um
+  episódio do IMDb (`imdb_id` + `imdbSeason`/`imdbEpisode`), as fontes são consultadas com esse par
+  — é assim que um anime de catálogo Kitsu encontra legenda e dublagem nos addons brasileiros.
+  Quando não há equivalência, a consulta cai de volta para o ID do Kitsu.
+- Prateleiras fixas na home: **Kitsu Trending**, **Kitsu Top Airing**, **Kitsu Most Popular** e
+  **Desenhos animados** (gênero *Animation* da Cinemeta).
 
 ## Assistindo dentro do app
 
@@ -184,7 +212,8 @@ partir da branch `arena/b346114a-vr-jogo-blood`.
 
 - **O Sessão não hospeda, distribui nem indexa conteúdo.** Ele apenas apresenta o que os addons instalados devolvem.
 - Fontes P2P (torrent) não são reproduzíveis por navegadores; o app copia o magnet e oferece abrir no seu cliente compatível. Links HTTP/HLS tocam no player interno, com legendas.
-- Metadados e sinopses vêm do Cinemeta e estão em inglês; a interface é em português.
+- Metadados e sinopses vêm do Cinemeta (e, nos animes, do Anime Kitsu) e estão em inglês; a
+  interface é em português.
 - Sem os addons, o app entra em estado de contingência explicando o que fazer — nada de telas vazias.
 
 ## Acessibilidade e detalhes de engenharia

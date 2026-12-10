@@ -252,6 +252,7 @@ function exploreHref(row: CatalogRow): string {
     title: row.title,
     addon: row.addon,
   })
+  if (row.apiType && row.apiType !== row.type) params.set('api', row.apiType)
   if (row.genre) params.set('genre', row.genre)
   return `/explorar?${params.toString()}`
 }
@@ -262,10 +263,11 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
       fetchCatalog({
         addonUrl: row.addon,
         type: row.type,
+        apiType: row.apiType,
         catalogId: row.catalogId,
         genre: row.genre,
       }),
-    [row.addon, row.type, row.catalogId, row.genre],
+    [row.addon, row.type, row.apiType, row.catalogId, row.genre],
   )
 
   const filtered = filterForProfile(state.data ?? [], kids)

@@ -113,6 +113,9 @@ interface StreamSheetProps {
   id: string
   /** ID do IMDb (quando o título veio de um catálogo TMDB). */
   imdbId?: string
+  /** Temporada/episódio no padrão do IMDb, quando o addon de catálogo informa. */
+  imdbSeason?: number
+  imdbEpisode?: number
   name: string
   season?: number
   episode?: number
@@ -127,6 +130,8 @@ export function StreamSheet({
   type,
   id,
   imdbId,
+  imdbSeason,
+  imdbEpisode,
   name,
   season,
   episode,
@@ -149,14 +154,19 @@ export function StreamSheet({
   // IMDb — consultar com o id errado devolvia "nenhuma fonte".
   const sourceId = imdbId && /^tt\d+$/.test(imdbId) ? imdbId : id
 
+  // Anime costuma vir do Kitsu com temporada própria: o episódio no IMDb pode
+  // estar em outra temporada, então cada consulta usa a sua numeração.
+  const primarySeason = imdbSeason ?? season
+  const primaryEpisode = imdbEpisode ?? episode
+
   const state = useAsync(
     async () => {
-      const primary = await fetchStreams(addons, type, sourceId, season, episode)
+      const primary = await fetchStreams(addons, type, sourceId, primarySeason, primaryEpisode)
       if (primary.some((group) => group.streams.length > 0) || sourceId === id) return primary
       // Fallback: alguns addons só entendem o id do catálogo de origem.
       return fetchStreams(addons, type, id, season, episode)
     },
-    [signature, type, id, sourceId, season, episode],
+    [signature, type, id, sourceId, season, episode, primarySeason, primaryEpisode],
     { enabled: open },
   )
 
@@ -167,8 +177,8 @@ export function StreamSheet({
   )
 
   const subtitles = useAsync(
-    () => fetchSubtitles(addons, type, sourceId, season, episode),
-    [signature, type, sourceId, season, episode],
+    () => fetchSubtitles(addons, type, sourceId, primarySeason, primaryEpisode),
+    [signature, type, sourceId, primarySeason, primaryEpisode],
     { enabled: open },
   )
 

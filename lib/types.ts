@@ -74,6 +74,10 @@ export interface Video {
   overview?: string
   thumbnail?: string
   runtime?: string
+  /** Addons de anime mapeiam cada episódio para o episódio do IMDb. */
+  imdb_id?: string
+  imdbSeason?: number
+  imdbEpisode?: number
 }
 
 export interface MetaDetail extends MetaPreview {
@@ -174,6 +178,8 @@ export interface CatalogRow {
   subtitle?: string
   addon: string
   type: MediaType
+  /** Tipo real na URL do addon (ex.: `anime`), quando difere do tipo exibido. */
+  apiType?: string
   catalogId: string
   genre?: string
   ranked?: boolean

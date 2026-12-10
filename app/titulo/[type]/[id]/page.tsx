@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { TitleDetail } from '@/components/TitleDetail'
-import { CINEMETA_URL } from '@/lib/addons'
+import { ANIME_KITSU_URL, CINEMETA_URL, apiMediaType } from '@/lib/addons'
 import type { MediaType, MetaDetail } from '@/lib/types'
 
 /**
@@ -9,20 +9,24 @@ import type { MediaType, MetaDetail } from '@/lib/types'
  * compartilhado mostra nome, sinopse e arte do filme/série de verdade.
  */
 async function loadMeta(type: MediaType, id: string): Promise<MetaDetail | null> {
-  try {
-    const res = await fetch(`${CINEMETA_URL}/meta/${type}/${encodeURIComponent(id)}.json`, {
-      next: { revalidate: 86400 },
-    })
-    if (!res.ok) return null
-    const data: unknown = await res.json()
-    const meta =
-      data && typeof data === 'object' && 'meta' in data
-        ? (data as { meta?: MetaDetail }).meta
-        : undefined
-    return meta && typeof meta.name === 'string' ? meta : null
-  } catch {
-    return null
+  // Kitsu tem metadados próprios; o resto sai da Cinemeta.
+  const bases = /^kitsu/i.test(id) ? [ANIME_KITSU_URL, CINEMETA_URL] : [CINEMETA_URL]
+  const path = `/meta/${apiMediaType(type, id)}/${encodeURIComponent(id)}.json`
+  for (const base of bases) {
+    try {
+      const res = await fetch(`${base}${path}`, { next: { revalidate: 86400 } })
+      if (!res.ok) continue
+      const data: unknown = await res.json()
+      const meta =
+        data && typeof data === 'object' && 'meta' in data
+          ? (data as { meta?: MetaDetail }).meta
+          : undefined
+      if (meta && typeof meta.name === 'string') return meta
+    } catch {
+      /* tenta a próxima base */
+    }
   }
+  return null
 }
 
 export async function generateMetadata({

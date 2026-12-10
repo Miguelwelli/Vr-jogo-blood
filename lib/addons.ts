@@ -23,6 +23,16 @@ export const BXSTREAMS_URL = 'https://bxteam.cloud'
 export const BRAZUCA_URL = 'https://94c8cb9f702d-brazuca-torrents.baby-beamup.club'
 export const TORRENT_CATALOGS_URL = 'https://torrent-catalogs.strem.fun'
 export const YASTREAM_URL = 'https://yastream.tamthai.de'
+export const ANIME_KITSU_URL = 'https://anime-kitsu.strem.fun'
+export const FLIX_STREAMS_URL = 'https://flixnest.app/flix-streams'
+export const METEOR_URL = 'https://meteorfortheweebs.midnightignite.me'
+export const TORRENTS_DB_URL = 'https://torrentsdb.com'
+export const COMET_URL = 'https://comet.elfhosted.com'
+export const MEDIAFUSION_URL = 'https://mediafusion.elfhosted.com'
+export const STREAMING_CATALOGS_PLUS_URL = 'https://scplus.duckdns.org'
+export const HDHUB_URL = 'https://hdhub.thevolecitor.qzz.io'
+export const VEYRA_URL = 'https://veyra.shardweb.app'
+export const FLIX_STREAMS_FREE_URL = 'https://free.flixnest.app'
 
 export interface RecommendedAddon {
   url: string
@@ -94,10 +104,71 @@ export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
     tag: 'Catálogo',
     description: 'Prateleiras montadas com os torrents mais baixados da semana e do mês.',
   },
+  {
+    url: ANIME_KITSU_URL,
+    name: 'Anime Kitsu',
+    tag: 'Anime',
+    description:
+      'Catálogo de animes em alta, em exibição e mais bem avaliados, com sinopse por episódio.',
+  },
+  {
+    url: METEOR_URL,
+    name: 'Meteor',
+    tag: 'Anime',
+    description: 'Fontes de anime organizadas por franquia, temporada e episódio.',
+  },
+  {
+    url: VEYRA_URL,
+    name: 'Veyra',
+    tag: 'PT-BR',
+    description: 'Fontes HTTP em português, sem torrent: reprodução rápida no próprio player.',
+  },
+  {
+    url: HDHUB_URL,
+    name: 'HdHub',
+    tag: 'Anime',
+    description: 'Animes e desenhos em HLS direto, por ID do Kitsu — toca no navegador.',
+  },
+  {
+    url: FLIX_STREAMS_FREE_URL,
+    name: 'Flix-Streams Free',
+    tag: 'HTTP',
+    description: 'Versão gratuita do Flix-Streams: HDHub, Dailymotion e canais ao vivo.',
+  },
+  {
+    url: FLIX_STREAMS_URL,
+    name: 'Flix-Streams',
+    tag: 'Anime',
+    description: 'Filmes, séries, anime e desenhos, com fontes 4K e legendas embutidas.',
+  },
+  {
+    url: TORRENTS_DB_URL,
+    name: 'TorrentsDB',
+    tag: 'Anime',
+    description: 'Buscas em Nyaa, AnimeTosho e TokyoTosho — o acervo de anime em torrent.',
+  },
+  {
+    url: STREAMING_CATALOGS_PLUS_URL,
+    name: 'Streaming Catalogs Plus',
+    tag: 'Catálogo',
+    description: 'Prateleiras por serviço de streaming, incluindo o catálogo de anime.',
+  },
+  {
+    url: COMET_URL,
+    name: 'Comet',
+    tag: 'P2P',
+    description: 'Agregador de torrents com filtro por qualidade e idioma.',
+  },
+  {
+    url: MEDIAFUSION_URL,
+    name: 'MediaFusion',
+    tag: 'P2P',
+    description: 'Fontes da comunidade com curadoria de anime, filmes e séries.',
+  },
 ]
 
 /**
- * Kit inicial: dez addons, com prioridade para conteúdo em português. Os de
+ * Kit inicial: vinte addons — dez gerais e dez de desenhos e animes. Os de
  * catálogo vêm primeiro porque é o que alimenta a página inicial.
  */
 export const DEFAULT_ADDONS: InstalledAddon[] = [
@@ -137,6 +208,23 @@ export const DEFAULT_ADDONS: InstalledAddon[] = [
     nickname: 'OpenSubtitles v3',
   },
   { url: WATCHHUB_URL, enabled: true, lang: 'en', nickname: 'WatchHub' },
+
+  /* Desenhos e animes — catálogos de anime e fontes que tocam no app */
+  { url: ANIME_KITSU_URL, enabled: true, lang: 'en', nickname: 'Anime Kitsu' },
+  {
+    url: STREAMING_CATALOGS_PLUS_URL,
+    enabled: true,
+    lang: 'en',
+    nickname: 'Streaming Catalogs Plus',
+  },
+  { url: VEYRA_URL, enabled: true, lang: 'pt', nickname: 'Veyra' },
+  { url: FLIX_STREAMS_URL, enabled: true, lang: 'pt', nickname: 'Flix-Streams' },
+  { url: FLIX_STREAMS_FREE_URL, enabled: true, lang: 'en', nickname: 'Flix-Streams Free' },
+  { url: HDHUB_URL, enabled: true, lang: 'en', nickname: 'HdHub' },
+  { url: METEOR_URL, enabled: true, lang: 'en', nickname: 'Meteor' },
+  { url: TORRENTS_DB_URL, enabled: true, lang: 'en', nickname: 'TorrentsDB' },
+  { url: COMET_URL, enabled: true, lang: 'en', nickname: 'Comet' },
+  { url: MEDIAFUSION_URL, enabled: true, lang: 'en', nickname: 'MediaFusion' },
 ]
 
 /** Nome exibido de um addon (apelido do Sessão vence o nome do manifesto). */
@@ -325,14 +413,29 @@ export function isCatalogAddon(addon: InstalledAddon): boolean {
 
 const ALLOWED_TYPES: MediaType[] = ['movie', 'series']
 
-/** IDs aceitos: IMDb (`tt…`) e TMDB (`tmdb:…`, usado por addons brasileiros). */
-const ACCEPTED_ID = /^(tt\d{5,}|tmdb:\d+)$/
+/** IDs de anime/terceiros: kitsu, mal, anilist, anidb, tvdb, zintv. */
+const ANIME_ID = /^(kitsu|mal|anilist|anidb)[:-]/i
+/** IMDb, TMDB e IDs próprios de addons de catálogo. */
+const ACCEPTED_ID = /^(tt\d{5,}|(tmdb|kitsu|mal|anilist|anidb|tvdb|zintv):[\w:-]+)$/i
+
+/** `anime` é exibido como série, mas continua `anime` na URL do addon. */
+export function normalizeMediaType(type: string): MediaType | null {
+  if (type === 'movie' || type === 'series') return type
+  if (type === 'anime') return 'series'
+  return null
+}
+
+/** Tipo que o addon espera na rota (`/meta/<type>/<id>`). */
+export function apiMediaType(type: MediaType, id: string): string {
+  return ANIME_ID.test(id) ? 'anime' : type
+}
 
 function cleanMeta(meta: MetaPreview): MetaPreview | null {
   if (!meta || typeof meta.id !== 'string' || typeof meta.name !== 'string') return null
-  if (!ALLOWED_TYPES.includes(meta.type)) return null
+  const type = normalizeMediaType(meta.type as string)
+  if (!type) return null
   if (!ACCEPTED_ID.test(meta.id)) return null
-  return meta
+  return { ...meta, type }
 }
 
 export function dedupeMetas(metas: MetaPreview[]): MetaPreview[] {
@@ -352,6 +455,8 @@ export function dedupeMetas(metas: MetaPreview[]): MetaPreview[] {
 interface CatalogRequest {
   addonUrl: string
   type: string
+  /** Rota real do addon (ex.: `anime`) quando difere do tipo exibido. */
+  apiType?: string
   catalogId: string
   genre?: string
   skip?: number
@@ -371,7 +476,7 @@ export async function fetchCatalog(request: CatalogRequest): Promise<MetaPreview
   if (typeof request.skip === 'number' && request.skip > 0) extras.push(`skip=${request.skip}`)
 
   const extraPath = extras.length ? `/${extras.join('&')}` : ''
-  const path = `/catalog/${request.type}/${request.catalogId}${extraPath}.json`
+  const path = `/catalog/${request.apiType ?? request.type}/${request.catalogId}${extraPath}.json`
   const data = await requestJson(normalizeAddonUrl(request.addonUrl) ?? request.addonUrl, path)
   if (!isMetaList(data)) return []
   return dedupeMetas(data.metas)
@@ -463,6 +568,44 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
     // Um addon com manifesto estranho nunca deve derrubar a página inicial.
   }
 
+  // Prateleiras de desenhos e animes (Anime Kitsu, ZinTV Cinema Grátis, Flix-Streams…).
+  try {
+    const seen = new Set<string>()
+    for (const addon of enabled) {
+      if (rows.filter((row) => row.key.startsWith(`toon-${addonHost(addon.url)}`)).length >= 3) continue
+      const catalogs = (addon.manifest?.catalogs ?? []).filter(
+        (catalog) => !catalog.extraRequired?.length && !catalog.extra?.some((extra) => extra.isRequired),
+      )
+      let added = 0
+      for (const catalog of catalogs) {
+        const isAnime = catalog.type === 'anime'
+        const isToon =
+          catalog.type === 'movie' &&
+          /anima|desenho|cartoon/i.test(
+            `${catalog.id} ${catalog.name ?? ''} ${(catalog.genres ?? []).join(' ')}`,
+          )
+        if (!isAnime && !isToon) continue
+        const type = normalizeMediaType(catalog.type)
+        if (!type) continue
+        const key = `toon-${addonHost(addon.url)}-${catalog.type}-${catalog.id}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        rows.push({
+          key,
+          title: catalog.name?.trim() || addonLabel(addon),
+          subtitle: isAnime ? 'Animes, OVAs e temporadas' : 'Desenhos e animações',
+          addon: addon.url,
+          type,
+          apiType: catalog.type,
+          catalogId: catalog.id,
+        })
+        if (++added >= 3) break
+      }
+    }
+  } catch {
+    // Manifesto de anime malformado não pode quebrar a home.
+  }
+
   if (!core) return rows
   const url = core.url
 
@@ -519,6 +662,18 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
     }
   }
 
+  if (movieTop) {
+    rows.push({
+      key: 'toons',
+      title: 'Desenhos animados',
+      subtitle: 'Animação para todas as idades',
+      addon: url,
+      type: 'movie',
+      catalogId: 'top',
+      genre: 'Animation',
+    })
+  }
+
   const currentYear = String(new Date().getFullYear())
   if (hasCatalog(core, 'movie', 'year')) {
     rows.push({
@@ -541,7 +696,7 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
 function searchableCatalogs(addon: InstalledAddon): CatalogDef[] {
   const catalogs = addon.manifest?.catalogs ?? []
   return catalogs.filter((catalog) => {
-    if (!ALLOWED_TYPES.includes(catalog.type as MediaType)) return false
+    if (!normalizeMediaType(catalog.type)) return false
     const supported = catalog.extraSupported ?? catalog.extra?.map((extra) => extra.name) ?? []
     return supported.includes('search')
   })
@@ -560,11 +715,15 @@ export async function searchMetas(
   const requests: Promise<MetaPreview[]>[] = []
   for (const addon of enabled) {
     for (const catalog of searchableCatalogs(addon)) {
-      if (typeFilter !== 'all' && catalog.type !== typeFilter) continue
+      // `anime` é exibido como série; o filtro do app compara o tipo normalizado.
+      const type = normalizeMediaType(catalog.type)
+      if (!type) continue
+      if (typeFilter !== 'all' && type !== typeFilter) continue
       requests.push(
         fetchCatalog({
           addonUrl: addon.url,
-          type: catalog.type,
+          type,
+          apiType: catalog.type,
           catalogId: catalog.id,
           search: term,
         }).catch(() => []),
@@ -605,7 +764,7 @@ export async function fetchMeta(
     try {
       const data = await requestJson(
         normalizeAddonUrl(addon.url) ?? addon.url,
-        `/meta/${type}/${id}.json`,
+        `/meta/${apiMediaType(type, id)}/${id}.json`,
       )
       const meta = isRecord(data) ? (data as MetaResponse).meta : undefined
       if (meta && typeof meta.name === 'string') {
@@ -645,9 +804,13 @@ export async function fetchSubtitles(
   )
   if (!enabled.length) return []
 
+  const animeId = ANIME_ID.test(id)
   const videoId =
     type === 'series' && typeof season === 'number' && typeof episode === 'number'
-      ? `${id}:${season}:${episode}`
+      ? // Addons de anime usam `kitsu:ID:EPISÓDIO` (sem temporada na URL).
+        animeId
+        ? `${id}:${episode}`
+        : `${id}:${season}:${episode}`
       : id
 
   const groups = await Promise.all(
@@ -655,7 +818,7 @@ export async function fetchSubtitles(
       try {
         const data = await requestJson(
           normalizeAddonUrl(addon.url) ?? addon.url,
-          `/subtitles/${type}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
+          `/subtitles/${apiMediaType(type, id)}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
         )
         const list = isRecord(data) ? (data as SubtitleResponse).subtitles : undefined
         if (!Array.isArray(list)) return []
@@ -710,9 +873,13 @@ export async function fetchStreams(
   )
   if (!enabled.length) return []
 
+  const animeId = ANIME_ID.test(id)
   const videoId =
     type === 'series' && typeof season === 'number' && typeof episode === 'number'
-      ? `${id}:${season}:${episode}`
+      ? // Addons de anime usam `kitsu:ID:EPISÓDIO` (sem temporada na URL).
+        animeId
+        ? `${id}:${episode}`
+        : `${id}:${season}:${episode}`
       : id
 
   // Cada addon tem um teto próprio: um addon lento não segura o painel todo.
@@ -731,7 +898,7 @@ export async function fetchStreams(
           try {
             const data = await requestJson(
               normalizeAddonUrl(addon.url) ?? addon.url,
-              `/stream/${type}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
+              `/stream/${apiMediaType(type, id)}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
             )
             const streams =
               isRecord(data) && Array.isArray((data as { streams?: Stream[] }).streams)
