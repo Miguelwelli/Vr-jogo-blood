@@ -1,0 +1,173 @@
+export type MediaType = 'movie' | 'series'
+
+export type ExtraValue = string | number | boolean
+
+export interface CatalogDef {
+  type: string
+  id: string
+  name?: string
+  genres?: string[]
+  extra?: { name: string; options?: string[]; isRequired?: boolean }[]
+  extraSupported?: string[]
+  extraRequired?: string[]
+}
+
+export interface AddonResource {
+  name: string
+  types?: string[]
+  idPrefixes?: string[] | null
+}
+
+export interface AddonManifest {
+  id: string
+  version?: string
+  name: string
+  description?: string
+  logo?: string
+  background?: string
+  types?: string[]
+  resources?: (string | AddonResource)[]
+  catalogs?: CatalogDef[]
+  idPrefixes?: string[]
+  behaviorHints?: Record<string, unknown>
+}
+
+export interface TrailerRef {
+  title?: string
+  ytId: string
+}
+
+export interface MetaPreview {
+  id: string
+  type: MediaType
+  name: string
+  poster?: string
+  background?: string
+  logo?: string
+  description?: string
+  releaseInfo?: string
+  year?: string
+  imdbRating?: string
+  genres?: string[]
+  genre?: string[]
+  runtime?: string
+  cast?: string[]
+  director?: string[]
+  country?: string
+  awards?: string
+  released?: string
+  slug?: string
+  trailers?: { source: string; type: string }[]
+  trailerStreams?: TrailerRef[]
+  behaviorHints?: { defaultVideoId?: string; hasScheduledVideos?: boolean }
+  videos?: Video[]
+}
+
+export interface Video {
+  id: string
+  title?: string
+  name?: string
+  season?: number
+  episode?: number
+  number?: number
+  released?: string
+  overview?: string
+  thumbnail?: string
+  runtime?: string
+}
+
+export interface MetaDetail extends MetaPreview {
+  videos?: Video[]
+  writer?: string[]
+  website?: string
+  moviedb_id?: number
+  popularity?: number
+  links?: { name: string; category: string; url: string }[]
+}
+
+export interface Stream {
+  name?: string
+  title?: string
+  description?: string
+  url?: string
+  ytId?: string
+  externalUrl?: string
+  infoHash?: string
+  fileIdx?: number
+  behaviorHints?: {
+    notWebReady?: boolean
+    bingeGroup?: string
+    videoHash?: string
+    filename?: string
+  }
+  addonName?: string
+  addonLogo?: string
+}
+
+export interface InstalledAddon {
+  url: string
+  enabled: boolean
+  required?: boolean
+  manifest?: AddonManifest
+}
+
+export interface LibraryItem {
+  id: string
+  type: MediaType
+  name: string
+  poster?: string
+  background?: string
+  year?: string
+  imdbRating?: string
+  runtime?: string
+  genres?: string[]
+  addedAt: number
+}
+
+export interface ProgressItem {
+  key: string
+  id: string
+  type: MediaType
+  name: string
+  poster?: string
+  background?: string
+  season?: number
+  episode?: number
+  episodeName?: string
+  position: number
+  duration: number
+  updatedAt: number
+}
+
+export interface Profile {
+  id: string
+  name: string
+  avatar: string
+  color: string
+  kids: boolean
+  createdAt: number
+}
+
+export interface Settings {
+  autoplayTrailers: boolean
+  reduceMotion: boolean
+  titleLanguage: 'pt-BR' | 'en'
+}
+
+export interface Toast {
+  id: string
+  title: string
+  description?: string
+  tone?: 'default' | 'success' | 'error'
+}
+
+export interface CatalogRow {
+  key: string
+  title: string
+  subtitle?: string
+  addon: string
+  type: MediaType
+  catalogId: string
+  genre?: string
+  ranked?: boolean
+}

@@ -1,1 +1,112 @@
-# Vr-jogo-blood
+# Sessão
+
+**Cinema sem fim, direto dos seus addons.** Um aplicativo de filmes e séries inspirado na experiência de streaming moderna, construído sobre o **protocolo aberto de addons do Stremio**.
+
+Não é uma vitrine estática: catálogos, metadados, sinopses, episódios e fontes vêm dos addons que você instala — o app lê os manifestos, descobre os recursos disponíveis e compõe a interface em tempo real.
+
+---
+
+## O que está incluído
+
+| Área | Detalhes |
+| --- | --- |
+| **Início** | Banner rotativo em tela cheia com logo, sinopse, nota IMDb e trailer; fileiras de "Continuar assistindo", "Minha lista", Top 10 numerado, séries, aclamados, gêneros e lançamentos |
+| **Perfis** | Tela "Quem está assistindo?", até 5 perfis, avatares vetoriais próprios, cores, modo infantil, listas e histórico isolados por perfil, tudo local |
+| **Busca** | Busca instantânea em todos os addons que suportam pesquisa, filtro por filmes/séries, buscas recentes e navegação por gênero |
+| **Título** | Backdrop cinematográfico, ficha técnica, episódios por temporada, "títulos parecidos", trailer e painel de fontes |
+| **Fontes** | Consulta os addons de stream e organiza por addon, com qualidade, seeds, tamanho e ações (player direto, link externo, copiar) |
+| **Addons** | Instalação por URL (`https://`, `stremio://`), validação de manifesto, ativar/desativar, remover, recomendações |
+| **Dock** | Navegação inferior flutuante em **Liquid Glass**: refração, borda cromática, brilho que segue o cursor e ampliação estilo macOS |
+| **Player** | Reprodução direta de MP4/WebM e HLS (`hls.js`), atalhos de teclado, retomada de progresso e gravação automática no histórico |
+| **PWA** | Manifest, ícone, tema e layout seguro para iOS/Android |
+
+---
+
+## Como funciona
+
+O Sessão fala o mesmo contrato dos addons do Stremio:
+
+```
+<addon>/manifest.json
+<addon>/catalog/{type}/{id}/genre={g}&skip={n}.json
+<addon>/catalog/{type}/{id}/search={q}.json
+<addon>/meta/{type}/{id}.json
+<addon>/stream/{type}/{id}.json        (séries: tt0000000:1:1)
+```
+
+**Duas camadas de transporte**, com fallback automático:
+
+1. `GET /api/stremio?u=<addon>&p=<caminho>` — proxy no servidor (cache de 10 min, resposta com `s-maxage`), com bloqueio de SSRF para hosts privados e apenas rotas de addon permitidas.
+2. Se o proxy falhar, o navegador consulta o addon diretamente (o protocolo exige CORS). Isso mantém o app funcional em ambientes sem saída de rede no servidor.
+
+Addons instalados por padrão: **Cinemeta** (catálogo e metadados, essencial) e **Torrentio** (fontes). Legendas, catálogos alternativos e coleções da comunidade podem ser adicionados pela tela de Addons.
+
+### Estrutura
+
+```
+app/
+  page.tsx                 Início
+  buscar / explorar        Busca e catálogo paginado
+  titulo/[type]/[id]       Detalhe, episódios e fontes
+  minha-lista / perfil     Coleção e conta local
+  addons                   Gerenciador de addons
+  perfis                   Seletor de perfis
+  api/stremio              Proxy de addons
+components/                Hero, Dock, cartões, modais, shell
+lib/
+  addons.ts                Protocolo, normalização de URL, cache, busca
+  store.tsx                Perfis, listas, histórico, addons (localStorage)
+  hooks.ts / utils.ts      Hooks e formatação
+```
+
+---
+
+## Rodando localmente
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # build de produção
+npm start
+```
+
+Requisitos: Node **20.9+**. Nenhuma variável de ambiente ou chave de API é necessária.
+
+---
+
+## Deploy
+
+O projeto é um app Next.js (App Router) pronto para a Vercel — sem configuração extra:
+
+```bash
+vercel --prod
+```
+
+ou importe o repositório no painel da Vercel (framework detectado: **Next.js**).
+
+---
+
+## Privacidade
+
+- Perfis, listas, histórico, buscas e addons ficam **somente no `localStorage`** do navegador.
+- Não há contas, banco de dados, analytics ou telemetria.
+- O proxy só repassa requisições de addon e não registra os conteúdos consultados.
+
+## Limites e transparência
+
+- **O Sessão não hospeda, distribui nem indexa conteúdo.** Ele apenas apresenta o que os addons instalados devolvem.
+- Fontes P2P (torrent) não são reproduzíveis por navegadores; o app indica isso e oferece abrir no seu cliente compatível. Links HTTP/HLS diretos tocam no player interno.
+- Metadados e sinopses vêm do Cinemeta e estão em inglês; a interface é em português.
+- Sem os addons, o app entra em estado de contingência explicando o que fazer — nada de telas vazias.
+
+## Acessibilidade e detalhes de engenharia
+
+- Navegação por teclado (`/` e `Ctrl/⌘ + K` focam a busca; `Esc`, espaço, setas, `M` e `F` no player).
+- `aria-current`, `aria-label`, `role="dialog"`, foco visível, textos alternativos e área de toque mínima de 44 px.
+- Respeita `prefers-reduced-motion`, com animações desativadas globalmente.
+- Tipografia **Instrument Sans / Instrument Serif** embarcada via Fontsource (sem requisições a CDNs de fonte).
+- Imagens carregadas direto do addon, com fallback tipográfico desenhado quando um pôster falha.
+
+---
+
+<p align="center"><strong>Sessão</strong> · cinema sem fim</p>

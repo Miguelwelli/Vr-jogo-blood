@@ -1,0 +1,557 @@
+import type {
+  AddonManifest,
+  CatalogDef,
+  CatalogRow,
+  InstalledAddon,
+  MetaDetail,
+  MetaPreview,
+  MediaType,
+  Stream,
+  Video,
+} from './types'
+
+export const CINEMETA_URL = 'https://v3-cinemeta.strem.io'
+export const TORRENTIO_URL = 'https://torrentio.strem.fun'
+export const OPENSUBTITLES_URL = 'https://opensubtitles-v3.strem.io'
+
+export interface RecommendedAddon {
+  url: string
+  name: string
+  tag: string
+  description: string
+}
+
+export const RECOMMENDED_ADDONS: RecommendedAddon[] = [
+  {
+    url: TORRENTIO_URL,
+    name: 'Torrentio',
+    tag: 'Fontes',
+    description: 'Reúne fontes de vários provedores, com filtro de qualidade, idioma e seeds.',
+  },
+  {
+    url: OPENSUBTITLES_URL,
+    name: 'OpenSubtitles v3',
+    tag: 'Legendas',
+    description: 'Legendas em português, inglês e mais de 40 idiomas para filmes e séries.',
+  },
+  {
+    url: 'https://v3-cinemeta.strem.io',
+    name: 'Cinemeta',
+    tag: 'Catálogo',
+    description: 'Catálogo oficial do Stremio com metadados do IMDb. Já vem instalado.',
+  },
+]
+
+export const DEFAULT_ADDONS: InstalledAddon[] = [
+  { url: CINEMETA_URL, enabled: true, required: true },
+  { url: TORRENTIO_URL, enabled: true },
+]
+
+/* ---------------------------------------------------------------------------
+ * URL helpers
+ * ------------------------------------------------------------------------ */
+
+export function normalizeAddonUrl(input: string): string | null {
+  let raw = input.trim()
+  if (!raw) return null
+  raw = raw.replace(/^stremio:\/\//i, 'https://')
+  raw = raw.replace(/^stremio:/i, 'https://')
+  if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`
+
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    url.hash = ''
+    url.search = ''
+    let path = url.pathname.replace(/\/+$/, '')
+    path = path.replace(/\/manifest\.json$/i, '')
+    url.pathname = path
+    return url.toString().replace(/\/+$/, '')
+  } catch {
+    return null
+  }
+}
+
+export function normalizeManifestUrl(input: string): string | null {
+  let raw = input.trim()
+  if (!raw) return null
+  raw = raw.replace(/^stremio:\/\//i, 'https://').replace(/^stremio:/i, 'https://')
+  if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`
+  if (!/manifest\.json/i.test(raw)) raw = `${raw.replace(/\/+$/, '')}/manifest.json`
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    return url.toString()
+  } catch {
+    return null
+  }
+}
+
+export function addonHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+function joinPath(base: string, path: string): string {
+  return `${base}${path.startsWith('/') ? '' : '/'}${path}`
+}
+
+/* ---------------------------------------------------------------------------
+ * Transport — server proxy first, direct browser fetch as a fallback so the
+ * app keeps working on static previews / restricted environments.
+ * ------------------------------------------------------------------------ */
+
+const MEMORY = new Map<string, { at: number; value: unknown }>()
+const INFLIGHT = new Map<string, Promise<unknown>>()
+const TTL = 1000 * 60 * 10
+
+function withTimeout(ms: number): AbortSignal {
+  if (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal) {
+    return AbortSignal.timeout(ms)
+  }
+  const controller = new AbortController()
+  setTimeout(() => controller.abort(), ms)
+  return controller.signal
+}
+
+async function requestJson(base: string, path: string): Promise<unknown> {
+  const key = `${base}${path}`
+  const cached = MEMORY.get(key)
+  if (cached && Date.now() - cached.at < TTL) return cached.value
+
+  const inflight = INFLIGHT.get(key)
+  if (inflight) return inflight
+
+  const task = (async () => {
+    try {
+      const res = await fetch(`/api/stremio?u=${encodeURIComponent(base)}&p=${encodeURIComponent(path)}`, {
+        signal: withTimeout(7000),
+        headers: { accept: 'application/json' },
+      })
+      if (!res.ok) throw new Error(`proxy ${res.status}`)
+      const data = await res.json()
+      MEMORY.set(key, { at: Date.now(), value: data })
+      return data
+    } catch {
+      // Direct call: every Stremio addon is CORS friendly by protocol.
+      const res = await fetch(joinPath(base, path), {
+        signal: withTimeout(9000),
+        headers: { accept: 'application/json' },
+      })
+      if (!res.ok) throw new Error(`addon ${res.status}`)
+      const data = await res.json()
+      MEMORY.set(key, { at: Date.now(), value: data })
+      return data
+    } finally {
+      INFLIGHT.delete(key)
+    }
+  })()
+
+  INFLIGHT.set(key, task)
+  return task
+}
+
+function isMetaList(value: unknown): value is { metas: MetaPreview[] } {
+  if (!value || typeof value !== 'object') return false
+  return Array.isArray((value as { metas?: unknown }).metas)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object'
+}
+
+/* ---------------------------------------------------------------------------
+ * Manifests
+ * ------------------------------------------------------------------------ */
+
+const MANIFEST_CACHE = new Map<string, Promise<AddonManifest>>()
+
+export async function getManifest(baseUrl: string): Promise<AddonManifest> {
+  const normalized = normalizeAddonUrl(baseUrl) ?? baseUrl
+  const cached = MANIFEST_CACHE.get(normalized)
+  if (cached) return cached
+
+  const task = (async () => {
+    const data = await requestJson(normalized, '/manifest.json')
+    if (!isRecord(data) || typeof data.name !== 'string' || typeof data.id !== 'string') {
+      throw new Error('Manifest inválido')
+    }
+    return data as unknown as AddonManifest
+  })()
+
+  MANIFEST_CACHE.set(normalized, task)
+  task.catch(() => MANIFEST_CACHE.delete(normalized))
+  return task
+}
+
+export async function hydrateAddons(addons: InstalledAddon[]): Promise<InstalledAddon[]> {
+  return Promise.all(
+    addons.map(async (addon) => {
+      if (addon.manifest) return addon
+      try {
+        const manifest = await getManifest(addon.url)
+        return { ...addon, manifest }
+      } catch {
+        return addon
+      }
+    }),
+  )
+}
+
+function resourceNames(manifest?: AddonManifest): string[] {
+  if (!manifest?.resources) return []
+  return manifest.resources.map((resource) =>
+    typeof resource === 'string' ? resource : resource.name,
+  )
+}
+
+export function addonSupports(addon: InstalledAddon, resource: 'catalog' | 'meta' | 'stream' | 'subtitles'): boolean {
+  return resourceNames(addon.manifest).includes(resource)
+}
+
+export function isCatalogAddon(addon: InstalledAddon): boolean {
+  return !!addon.enabled && !!addon.manifest?.catalogs?.length
+}
+
+/* ---------------------------------------------------------------------------
+ * Catalogs
+ * ------------------------------------------------------------------------ */
+
+const ALLOWED_TYPES: MediaType[] = ['movie', 'series']
+
+function cleanMeta(meta: MetaPreview): MetaPreview | null {
+  if (!meta || typeof meta.id !== 'string' || typeof meta.name !== 'string') return null
+  if (!ALLOWED_TYPES.includes(meta.type)) return null
+  if (!meta.id.startsWith('tt')) return null
+  return meta
+}
+
+export function dedupeMetas(metas: MetaPreview[]): MetaPreview[] {
+  const seen = new Set<string>()
+  const out: MetaPreview[] = []
+  for (const meta of metas) {
+    const clean = cleanMeta(meta)
+    if (!clean) continue
+    const key = `${clean.type}:${clean.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(clean)
+  }
+  return out
+}
+
+interface CatalogRequest {
+  addonUrl: string
+  type: string
+  catalogId: string
+  genre?: string
+  skip?: number
+  search?: string
+  extra?: Record<string, string>
+}
+
+export async function fetchCatalog(request: CatalogRequest): Promise<MetaPreview[]> {
+  const extras: string[] = []
+  if (request.genre) extras.push(`genre=${encodeURIComponent(request.genre)}`)
+  if (request.search) extras.push(`search=${encodeURIComponent(request.search)}`)
+  if (request.extra) {
+    for (const [key, value] of Object.entries(request.extra)) {
+      extras.push(`${key}=${encodeURIComponent(value)}`)
+    }
+  }
+  if (typeof request.skip === 'number' && request.skip > 0) extras.push(`skip=${request.skip}`)
+
+  const extraPath = extras.length ? `/${extras.join('&')}` : ''
+  const path = `/catalog/${request.type}/${request.catalogId}${extraPath}.json`
+  const data = await requestJson(normalizeAddonUrl(request.addonUrl) ?? request.addonUrl, path)
+  if (!isMetaList(data)) return []
+  return dedupeMetas(data.metas)
+}
+
+export function interleave<T>(a: T[], b: T[], pattern: number[] = [0, 1, 0, 1, 0, 1]): T[] {
+  const out: T[] = []
+  const queues = [a.slice(), b.slice()]
+  let index = 0
+  while (queues[0].length || queues[1].length) {
+    const queue = queues[pattern[index % pattern.length]] ?? queues[0]
+    const pick = queue.length ? queue.shift() : queues[0].length ? queues[0].shift() : queues[1].shift()
+    if (pick) out.push(pick)
+    index += 1
+    if (index > 400) break
+  }
+  return out
+}
+
+export interface HomeCatalogOptions {
+  addons: InstalledAddon[]
+  kids?: boolean
+}
+
+const KIDS_BLOCKED = new Set([
+  'Horror',
+  'Thriller',
+  'Crime',
+  'War',
+  'Documentary',
+  'Mystery',
+  'Adult',
+  'Film-Noir',
+])
+
+export function filterForProfile(metas: MetaPreview[], kids?: boolean): MetaPreview[] {
+  if (!kids) return metas
+  return metas.filter((meta) => {
+    const genres = meta.genres ?? meta.genre ?? []
+    if (!genres.length) return true
+    return !genres.some((genre) => KIDS_BLOCKED.has(genre))
+  })
+}
+
+export function coreAddonUrl(addons: InstalledAddon[]): string {
+  const candidate = addons.find(
+    (addon) =>
+      addon.enabled &&
+      addon.manifest?.catalogs?.some((catalog) => catalog.id === 'top' && catalog.type === 'movie'),
+  )
+  return candidate?.url ?? CINEMETA_URL
+}
+
+function hasCatalog(addon: InstalledAddon, type: string, id: string): boolean {
+  return !!addon.manifest?.catalogs?.some((catalog) => catalog.type === type && catalog.id === id)
+}
+
+export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
+  const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
+  const core = enabled.find((addon) => hasCatalog(addon, 'movie', 'top')) ?? enabled[0]
+  if (!core) return []
+  const url = core.url
+  const rows: CatalogRow[] = []
+
+  if (hasCatalog(core, 'movie', 'top')) {
+    rows.push({ key: 'top10', title: 'Top 10 filmes hoje', addon: url, type: 'movie', catalogId: 'top', ranked: true })
+  }
+  if (hasCatalog(core, 'series', 'top')) {
+    rows.push({ key: 'series', title: 'Séries para maratonar', addon: url, type: 'series', catalogId: 'top' })
+  }
+  if (hasCatalog(core, 'movie', 'imdbRating')) {
+    rows.push({
+      key: 'featured',
+      title: 'Aclamados pela crítica',
+      subtitle: 'Seleção com as maiores notas do IMDb',
+      addon: url,
+      type: 'movie',
+      catalogId: 'imdbRating',
+    })
+  }
+
+  const genres = [
+    { genre: 'Action', label: 'Ação e adrenalina' },
+    { genre: 'Sci-Fi', label: 'Ficção científica' },
+    { genre: 'Thriller', label: 'Suspense que prende' },
+    { genre: 'Comedy', label: 'Para rir sem pressa' },
+    { genre: 'Horror', label: 'Noites de terror' },
+    { genre: 'Documentary', label: 'Histórias reais' },
+  ]
+
+  const movieTop = hasCatalog(core, 'movie', 'top')
+  if (movieTop) {
+    for (const item of genres) {
+      rows.push({
+        key: `genre-${item.genre}`,
+        title: item.label,
+        addon: url,
+        type: 'movie',
+        catalogId: 'top',
+        genre: item.genre,
+      })
+    }
+  }
+
+  const currentYear = String(new Date().getFullYear())
+  if (hasCatalog(core, 'movie', 'year')) {
+    rows.push({
+      key: 'new',
+      title: `Lançamentos de ${currentYear}`,
+      addon: url,
+      type: 'movie',
+      catalogId: 'year',
+      genre: currentYear,
+    })
+  }
+
+  return rows
+}
+
+/* ---------------------------------------------------------------------------
+ * Search
+ * ------------------------------------------------------------------------ */
+
+function searchableCatalogs(addon: InstalledAddon): CatalogDef[] {
+  const catalogs = addon.manifest?.catalogs ?? []
+  return catalogs.filter((catalog) => {
+    if (!ALLOWED_TYPES.includes(catalog.type as MediaType)) return false
+    const supported = catalog.extraSupported ?? catalog.extra?.map((extra) => extra.name) ?? []
+    return supported.includes('search')
+  })
+}
+
+export async function searchMetas(
+  addons: InstalledAddon[],
+  query: string,
+  typeFilter: 'all' | MediaType = 'all',
+  kids = false,
+): Promise<MetaPreview[]> {
+  const term = query.trim()
+  if (term.length < 2) return []
+  const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
+
+  const requests: Promise<MetaPreview[]>[] = []
+  for (const addon of enabled) {
+    for (const catalog of searchableCatalogs(addon)) {
+      if (typeFilter !== 'all' && catalog.type !== typeFilter) continue
+      requests.push(
+        fetchCatalog({
+          addonUrl: addon.url,
+          type: catalog.type,
+          catalogId: catalog.id,
+          search: term,
+        }).catch(() => []),
+      )
+    }
+  }
+
+  if (!requests.length) return []
+  const groups = await Promise.all(requests)
+  // Alternate between addons/catalogs so results mix movies and series.
+  const merged = groups.length === 1 ? groups[0] : interleave(groups[0] ?? [], groups.slice(1).flat())
+  const unique = dedupeMetas(merged)
+  return filterForProfile(unique, kids)
+}
+
+/* ---------------------------------------------------------------------------
+ * Meta detail & streams
+ * ------------------------------------------------------------------------ */
+
+interface MetaResponse {
+  meta?: MetaDetail
+}
+
+export async function fetchMeta(
+  addons: InstalledAddon[],
+  type: MediaType,
+  id: string,
+): Promise<MetaDetail | null> {
+  const enabled = addons.filter(
+    (addon) => addon.enabled && addon.manifest && addonSupports(addon, 'meta'),
+  )
+  const attempts = enabled.length ? enabled : [{ url: CINEMETA_URL, enabled: true, manifest: undefined }]
+
+  for (const addon of attempts) {
+    try {
+      const data = await requestJson(normalizeAddonUrl(addon.url) ?? addon.url, `/meta/${type}/${id}.json`)
+      const meta = isRecord(data) ? (data as MetaResponse).meta : undefined
+      if (meta && typeof meta.name === 'string') {
+        return { ...meta, type }
+      }
+    } catch {
+      /* try next addon */
+    }
+  }
+  return null
+}
+
+export interface StreamGroup {
+  addonName: string
+  addonUrl: string
+  streams: Stream[]
+  error?: string
+}
+
+export async function fetchStreams(
+  addons: InstalledAddon[],
+  type: MediaType,
+  id: string,
+  season?: number,
+  episode?: number,
+): Promise<StreamGroup[]> {
+  const enabled = addons.filter(
+    (addon) => addon.enabled && addon.manifest && addonSupports(addon, 'stream'),
+  )
+  if (!enabled.length) return []
+
+  const videoId =
+    type === 'series' && typeof season === 'number' && typeof episode === 'number'
+      ? `${id}:${season}:${episode}`
+      : id
+
+  return Promise.all(
+    enabled.map(async (addon) => {
+      try {
+        const data = await requestJson(
+          normalizeAddonUrl(addon.url) ?? addon.url,
+          `/stream/${type}/${encodeURIComponent(videoId).replace(/%3A/gi, ':')}.json`,
+        )
+        const streams = isRecord(data) && Array.isArray((data as { streams?: Stream[] }).streams)
+          ? ((data as { streams: Stream[] }).streams ?? [])
+          : []
+        return {
+          addonName: addon.manifest?.name ?? addonHost(addon.url),
+          addonUrl: addon.url,
+          streams,
+        }
+      } catch (error) {
+        return {
+          addonName: addon.manifest?.name ?? addonHost(addon.url),
+          addonUrl: addon.url,
+          streams: [],
+          error: error instanceof Error ? error.message : 'Falha ao consultar',
+        }
+      }
+    }),
+  )
+}
+
+/* ---------------------------------------------------------------------------
+ * Series helpers
+ * ------------------------------------------------------------------------ */
+
+export function groupSeasons(videos?: Video[]): { season: number; episodes: Video[] }[] {
+  if (!videos?.length) return []
+  const map = new Map<number, Video[]>()
+  for (const video of videos) {
+    if (typeof video.season !== 'number') continue
+    if (video.season === 0) continue // skip specials in the main list
+    const list = map.get(video.season) ?? []
+    list.push(video)
+    map.set(video.season, list)
+  }
+  return [...map.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([season, episodes]) => ({
+      season,
+      episodes: episodes.sort((a, b) => (a.episode ?? a.number ?? 0) - (b.episode ?? b.number ?? 0)),
+    }))
+}
+
+export function episodeLabel(episode: Video): string {
+  const number = episode.episode ?? episode.number
+  return typeof number === 'number' ? `EP ${String(number).padStart(2, '0')}` : 'EP'
+}
+
+export function trailerFor(meta: MetaDetail): string | null {
+  const fromStreams = meta.trailerStreams?.find((trailer) => !!trailer.ytId)?.ytId
+  if (fromStreams) return fromStreams
+  const fromTrailers = meta.trailers?.find((trailer) => trailer.type === 'Trailer' && !!trailer.source)
+  return fromTrailers?.source ?? null
+}
+
+export function addonAccent(seed: string): string {
+  let hash = 0
+  for (let i = 0; i < seed.length; i += 1) hash = (hash * 33 + seed.charCodeAt(i)) % 360
+  // Muted, film-still tints instead of saturated UI colors.
+  const hue = hash
+  return `linear-gradient(145deg, hsl(${hue} 16% 26%) 0%, hsl(${(hue + 26) % 360} 18% 17%) 100%)`
+}
