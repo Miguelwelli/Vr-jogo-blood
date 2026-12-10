@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Captions, ExternalLink, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useBodyLock } from '@/lib/hooks'
 import { Portal } from './Portal'
+import { CastControl } from './CastControl'
 import { cn, httpsVariant, isHlsUrl, srtToVtt, subtitleLanguageName } from '@/lib/utils'
 import type { SubtitleTrack } from '@/lib/addons'
 
@@ -118,6 +119,8 @@ export function PlayerModal({
 }: PlayerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  // O botão de transmitir precisa do elemento <video> montado.
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [playing, setPlaying] = useState(false)
@@ -253,23 +256,31 @@ export function PlayerModal({
               <p className="truncate text-sm font-medium text-ink">{title}</p>
               {subtitle && <p className="mt-0.5 truncate text-[11.5px] text-ink-faint">{subtitle}</p>}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-full border border-white/[0.15] bg-white/10 text-ink backdrop-blur transition hover:bg-white/20"
-              aria-label="Fechar player"
-            >
-              <X size={16} />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <CastControl video={videoEl} title={title} />
+              <button
+                type="button"
+                onClick={onClose}
+                className="pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-full border border-white/[0.15] bg-white/10 text-ink backdrop-blur transition hover:bg-white/20"
+                aria-label="Fechar player"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
         </div>
 
+        {/* x-webkit-airplay libera o AirPlay no iOS. */}
         <video
           key={`${reloadKey}-${attempt}`}
-          ref={videoRef}
+          ref={(element) => {
+            videoRef.current = element
+            setVideoEl(element)
+          }}
           controls
           playsInline
           autoPlay
+          {...{ 'x-webkit-airplay': 'allow', 'webkit-playsinline': 'true' }}
           poster=""
           onLoadedMetadata={(event) => {
             if (startAt > 0) event.currentTarget.currentTime = startAt
