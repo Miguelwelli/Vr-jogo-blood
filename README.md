@@ -95,13 +95,21 @@ similares, públicos ou instâncias próprias), de addons de canais e de coleç�
 | `url` terminando em `.m3u8` (ou marcada como HLS) | player com `hls.js`; fallback automático se a URL não tiver extensão |
 | `url` `.mp4` / `.webm` / `.m4v` | reprodução progressiva direta |
 | `url` sem extensão | tenta progressivo; se o `<video>` recusar, tenta HLS automaticamente |
-| `url` em `http://` | tenta primeiro como veio e depois reescreve para `https://` (mixed content bloqueia mídia http em página https) |
+| `url` em `http://` | tenta primeiro como veio e depois reescreve para `https://`; sem TLS no servidor, o navegador bloqueia (chip `http` na lista e selo `Sem https` no addon) |
 | `infoHash` / `magnet:` | não toca no navegador: o painel copia o magnet e abre o título no Stremio |
 | `ytId` / `externalUrl` | abre no site de origem |
 
 O painel de fontes mostra o botão **Assistir agora** (melhor fonte reproduzível, por resolução),
 o filtro **Reproduzíveis no app** e mantém os torrents numa seção explicada, com magnet em um
 toque.
+
+### Quando uma fonte falha
+
+Se a fonte escolhida não abre (link expirado, `.mkv`/HEVC ou servidor sem TLS), o player **troca
+sozinho** para a próxima fonte reproduzível da fila — o usuário não precisa voltar à lista e
+tentar uma por uma. A ordem prioriza `https` + português + maior resolução, então o "Assistir
+agora" normalmente cai na fonte que realmente toca (FenixFlix, por exemplo, que serve HLS/mp4 em
+https).
 
 ### Português primeiro
 

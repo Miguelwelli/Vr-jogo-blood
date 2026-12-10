@@ -38,6 +38,18 @@ import {
 } from '@/lib/utils'
 import type { MediaType, ProgressItem, Stream } from '@/lib/types'
 
+/**
+ * Página https não reproduz mídia http:// (mixed content). Addons brasileiros
+ * costumam usar servidores sem TLS, então a fonte é listada mas não conta como
+ * "toca no app" — e nunca vira o "Assistir agora".
+ */
+function playsInBrowser(stream: Stream): boolean {
+  if (!isPlayableStream(stream)) return false
+  if (/^https:/i.test(stream.url ?? '')) return true
+  if (typeof window === 'undefined') return false
+  return window.location.protocol === 'http:'
+}
+
 function streamFacts(stream: Stream): string[] {
   const text = `${stream.name ?? ''}\n${stream.title ?? ''}`
   const facts: string[] = []
@@ -121,7 +133,7 @@ export function StreamSheet({
 }: StreamSheetProps) {
   const { addons, recordProgress } = useStore()
   const { push } = useToast()
-  const [playing, setPlaying] = useState<Stream | null>(null)
+  const [playing, setPlaying] = useState<{ stream: Stream; queue: Stream[] } | null>(null)
   const [onlyPlayable, setOnlyPlayable] = useState(false)
   // Padrão do Sessão: catálogo em português.
   const [ptOnly, setPtOnly] = useState(true)
@@ -221,14 +233,24 @@ export function StreamSheet({
     })
   }, [allGroups, ptActive, onlyPlayable, langByUrl])
 
-  const playable = useMemo(
-    () =>
-      groups
-        .flatMap((group) => group.streams)
-        .filter((stream) => isPlayableStream(stream))
-        .sort((a, b) => streamHeight(b) - streamHeight(a)),
-    [groups],
-  )
+  // Melhor primeiro: link https (o navegador bloqueia mídia http em página
+  // https), depois português, depois resolução.
+  const playable = useMemo(() => {
+    const list = groups.flatMap((group) => group.streams).filter(playsInBrowser)
+    const score = (stream: Stream) => [
+      /^https:/i.test(stream.url ?? '') ? 1 : 0,
+      ptWeight(stream),
+      streamHeight(stream),
+    ]
+    return [...list].sort((a, b) => {
+      const left = score(a)
+      const right = score(b)
+      for (let index = 0; index < left.length; index += 1) {
+        if (left[index] !== right[index]) return right[index] - left[index]
+      }
+      return 0
+    })
+  }, [groups])
 
   const playableCount = useMemo(
     () =>
@@ -256,7 +278,9 @@ export function StreamSheet({
       return
     }
     if (isPlayableStream(stream)) {
-      setPlaying(stream)
+      // Fila de reserva: se essa fonte não abrir, o player troca sozinho.
+      const queue = [stream, ...playable.filter((item) => item !== stream)]
+      setPlaying({ stream, queue })
       return
     }
     if (stream.externalUrl) {
@@ -407,6 +431,14 @@ export function StreamSheet({
           </div>
         )}
 
+        {playableCount === 0 && allTotal > 0 && groups.some((group) => group.streams.some((stream) => isPlayableStream(stream))) && (
+          <p className="mb-3 text-[11px] leading-4 text-ink-ghost">
+            As fontes deste título usam links <span className="text-ink-faint">http</span> (sem
+            HTTPS) e o navegador bloqueia esse tipo de vídeo. Instale um addon que entregue links
+            https para assistir no app.
+          </p>
+        )}
+
         {ptTotal === 0 && allTotal > 0 && (
           <p className="mb-3 text-[11px] leading-4 text-ink-ghost">
             Nenhuma fonte marcada como português neste título — mostrando todas as opções.
@@ -495,7 +527,7 @@ export function StreamSheet({
                   </span>
                   {(() => {
                     const playableInGroup = group.streams.filter((stream) =>
-                      isPlayableStream(stream),
+                      playsInBrowser(stream),
                     ).length
                     if (playableInGroup === group.streams.length) {
                       return (
@@ -505,9 +537,10 @@ export function StreamSheet({
                       )
                     }
                     if (playableInGroup === 0) {
+                      const onlyTorrent = group.streams.every((stream) => isTorrentStream(stream))
                       return (
                         <span className="rounded border border-amber-300/20 bg-amber-300/[0.08] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-amber-200/80">
-                          P2P
+                          {onlyTorrent ? 'P2P' : 'Sem https'}
                         </span>
                       )
                     }
@@ -526,6 +559,7 @@ export function StreamSheet({
                     const direct = !torrent && isPlayableStream(stream)
                     const external = !torrent && !direct && (!!stream.externalUrl || !!stream.ytId)
                     const externalOnly = isExternalOnlyStream(stream)
+                    const httpOnly = isPlayableStream(stream) && !playsInBrowser(stream)
                     return (
                       <li
                         key={`${group.addonUrl}-${index}`}
@@ -556,6 +590,14 @@ export function StreamSheet({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
+                              {httpOnly && (
+                                <span
+                                  className="rounded border border-amber-300/25 bg-amber-300/[0.07] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-amber-200/75"
+                                  title="Link sem HTTPS: o navegador pode bloquear a reprodução"
+                                >
+                                  http
+                                </span>
+                              )}
                               {externalOnly && (
                                 <span className="rounded border border-white/[0.14] px-1.5 py-px text-[9.5px] font-medium uppercase tracking-wide text-ink-faint">
                                   Site externo
@@ -628,14 +670,30 @@ export function StreamSheet({
         )}
       </Sheet>
 
-      {playing && playing.url && (
+      {playing && playing.stream.url && (
         <PlayerModal
-          src={playing.url}
+          src={playing.stream.url}
           title={name}
           subtitle={[episodeTag, episodeName].filter(Boolean).join(' · ') || 'Reprodução direta'}
           onClose={() => setPlaying(null)}
           onProgress={saveProgress}
           tracks={subtitles.data ?? []}
+          exhaustedHint={
+            playing.queue.length <= 1
+              ? 'Nenhuma fonte abriu no navegador para este título. Tente outro addon ou uma fonte P2P.'
+              : undefined
+          }
+          onFailover={() => {
+            setPlaying((current) => {
+              if (!current || current.queue.length <= 1) return current
+              const [, next, ...rest] = current.queue
+              push({
+                title: 'Fonte não abriu',
+                description: 'Trocando para a próxima fonte automaticamente.',
+              })
+              return { stream: next, queue: [next, ...rest] }
+            })
+          }}
         />
       )}
     </>

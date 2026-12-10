@@ -75,6 +75,10 @@ interface PlayerModalProps {
   onClose: () => void
   onProgress?: (position: number, duration: number) => void
   tracks?: SubtitleTrack[]
+  /** Chamado quando a fonte atual falha e existe outra na fila. */
+  onFailover?: () => void
+  /** Texto extra quando não há mais fonte para tentar. */
+  exhaustedHint?: string
 }
 
 export function PlayerModal({
@@ -85,6 +89,8 @@ export function PlayerModal({
   onClose,
   onProgress,
   tracks = [],
+  onFailover,
+  exhaustedHint,
 }: PlayerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -270,6 +276,11 @@ export function PlayerModal({
               setAttempt(nextAttempt)
               return
             }
+            // Todas as tentativas técnicas falharam: tenta a próxima fonte.
+            if (onFailover) {
+              onFailover()
+              return
+            }
             setLoading(false)
             setError(
               code === 4
@@ -309,6 +320,9 @@ export function PlayerModal({
         {error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
             <p className="max-w-sm text-sm text-ink-dim">{error}</p>
+            {exhaustedHint && (
+              <p className="max-w-sm text-[11.5px] leading-5 text-ink-ghost">{exhaustedHint}</p>
+            )}
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
