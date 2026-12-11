@@ -50,13 +50,15 @@ export const PIXAR_URL = 'https://yancha10.github.io/stremio-dragonball-es-catal
 export const DISNEY_ANIMATION_URL =
   'https://yancha10.github.io/stremio-dragonball-es-catalog/disney'
 export const PLEIADES_URL = 'https://pleiadesstream.duckdns.org/addon/pleiades'
+/** Catálogos de doramas e novelas (dublados/legendados em PT-BR). */
+export const IRACEMAFLIX_URL = 'https://iracemaflix-addon.eu.cc'
 
 /**
  * Addons que instalam fontes boas mas cujo catálogo não abre sem configuração
  * (o Veyra responde 404 no catálogo público e o ZinTV abre com aviso de doação).
  * Ficam fora das prateleiras da home.
  */
-const NO_SHELVES = new Set<string>([VEYRA_URL, ZINTV_URL])
+const NO_SHELVES = new Set<string>([VEYRA_URL, ZINTV_URL, IRACEMAFLIX_URL])
 
 export interface RecommendedAddon {
   url: string
@@ -277,6 +279,9 @@ export const DEFAULT_ADDONS: InstalledAddon[] = [
 
   /* Fonte PT-BR extra: PleiadesStream (doramas, animes e filmes dublados). */
   { url: PLEIADES_URL, enabled: true, lang: 'pt', nickname: 'PleiadesStream' },
+
+  /* Doramas e novelas: catálogos PT-BR (as prateleiras têm seção própria). */
+  { url: IRACEMAFLIX_URL, enabled: true, lang: 'pt', nickname: 'Iracemaflix' },
 ]
 
 /** Nome exibido de um addon (apelido do Sessão vence o nome do manifesto). */
@@ -468,7 +473,8 @@ const ALLOWED_TYPES: MediaType[] = ['movie', 'series']
 /** IDs de anime/terceiros: kitsu, mal, anilist, anidb, tvdb, zintv. */
 const ANIME_ID = /^(kitsu|mal|anilist|anidb)[:-]/i
 /** IMDb, TMDB e IDs próprios de addons de catálogo. */
-const ACCEPTED_ID = /^(tt\d{5,}|(tmdb|kitsu|mal|anilist|anidb|tvdb|zintv):[\w:-]+)$/i
+const ACCEPTED_ID =
+  /^(tt\d{5,}|(tmdb|kitsu|mal|anilist|anidb|tvdb|zintv|xtream|m3u)[-_][\w:-]+|iracematv_[\w:-]+)$/i
 
 /** `anime` é exibido como série, mas continua `anime` na URL do addon. */
 export function normalizeMediaType(type: string): MediaType | null {
@@ -643,8 +649,23 @@ const EXTRA_SHELVES: {
   key: string
   title: string
   subtitle?: string
-  picks: [string, MediaType, string][]
+  picks: [string, MediaType, string, string?][]
 }[] = [
+  {
+    key: 'doramas',
+    title: 'Doramas',
+    subtitle: 'Coreanos, chineses, japoneses e tailandeses — dublados ou legendados',
+    picks: [[IRACEMAFLIX_URL, 'series', 'm3u-series', 'Series | Dorama']],
+  },
+  {
+    key: 'novelas',
+    title: 'Novelas',
+    subtitle: 'Tramas brasileiras, latinas e turcas para maratonar',
+    picks: [
+      [IRACEMAFLIX_URL, 'series', 'm3u-series', 'Novelas'],
+      [IRACEMAFLIX_URL, 'series', 'm3u-series', 'Series | Turcas'],
+    ],
+  },
   {
     key: 'novidades-cinema',
     title: 'Chegando no cinema',
@@ -778,14 +799,14 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
   try {
     for (const shelf of EXTRA_SHELVES) {
       const sources: CatalogSource[] = []
-      for (const [url, type, catalogId] of shelf.picks) {
+      for (const [url, type, catalogId, genre] of shelf.picks) {
         const addon = enabled.find((item) => item.url === url)
         if (!addon) continue
         const catalog = (addon.manifest?.catalogs ?? []).find(
           (item) => item.type === type && item.id === catalogId,
         )
         if (!catalog) continue
-        sources.push({ addon: url, type, catalogId })
+        sources.push({ addon: url, type, catalogId, genre })
       }
       if (!sources.length) continue
       const [first] = sources
@@ -796,6 +817,7 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
         addon: first.addon,
         type: first.type,
         catalogId: first.catalogId,
+        genre: first.genre,
         sources,
       })
     }
