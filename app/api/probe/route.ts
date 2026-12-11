@@ -4,85 +4,105 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 /**
- * Rota temporária de diagnóstico: consulta o manifest de vários addons
- * candidatos e devolve um resumo pequeno (nome, recursos, catálogos e uma
- * amostra de itens). Serve só para escolher o kit inicial; sai do projeto
- * assim que a lista estiver fechada.
+ * Rota temporária de diagnóstico.
+ *
+ * mode=collection: baixa a coleção oficial de addons da comunidade Stremio e
+ * devolve só um resumo compacto (nome, URL, recursos, catálogos), filtrando
+ * addons configuráveis/quebrados. Serve para montar o kit do Sessão.
+ *
+ * mode=probe: testa uma URL de manifest específica.
  */
-const CANDIDATES = [
-  'https://animesfhd.net',
-  'https://iracemaflix-addon.eu.cc',
-  'https://addon.fastcine.cc',
-  'https://pleiadesstream.duckdns.org',
-  'https://pleiadesstream.duckdns.org/addon/pleiades',
-  'https://animesub.duckdns.org',
-  'https://torrentclaw.com/stremio',
-  'https://top-streaming.stream',
-  'https://streambr.onrender.com',
-]
+const COLLECTION = 'https://api.strem.io/addonscollection.json'
 
-async function probe(base: string) {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 9000)
-  try {
-    const res = await fetch(`${base.replace(/\/+$/, '')}/manifest.json`, {
-      signal: controller.signal,
-      headers: { accept: 'application/json' },
-    })
-    if (!res.ok) return { base, ok: false, status: res.status }
-    const manifest = (await res.json()) as {
-      name?: string
-      version?: string
-      resources?: unknown[]
-      types?: string[]
-      catalogs?: { type: string; id: string; name?: string }[]
-    }
-    const catalogs = (manifest.catalogs ?? []).filter((c) => c.type === 'movie' || c.type === 'series')
-    let sample: unknown = null
-    const first = catalogs[0]
-    if (first) {
-      const controller2 = new AbortController()
-      const timer2 = setTimeout(() => controller2.abort(), 9000)
-      try {
-        const res2 = await fetch(
-          `${base.replace(/\/+$/, '')}/catalog/${first.type}/${first.id}.json`,
-          { signal: controller2.signal, headers: { accept: 'application/json' } },
-        )
-        if (res2.ok) {
-          const data = (await res2.json()) as { metas?: { id?: string; name?: string; type?: string }[] }
-          sample = {
-            catalog: `${first.type}/${first.id}`,
-            count: data.metas?.length ?? 0,
-            ids: (data.metas ?? []).slice(0, 3).map((meta) => `${meta.id} ${meta.name}`),
-          }
-        } else {
-          sample = { catalog: `${first.type}/${first.id}`, status: res2.status }
-        }
-      } finally {
-        clearTimeout(timer2)
-      }
-    }
-    return {
-      base,
-      ok: true,
-      name: manifest.name,
-      version: manifest.version,
-      resources: (manifest.resources ?? []).map((resource) =>
-        typeof resource === 'string' ? resource : (resource as { name?: string })?.name,
-      ),
-      types: manifest.types,
-      catalogCount: catalogs.length,
-      catalogs: catalogs.slice(0, 14).map((c) => `${c.type}/${c.id}`),
-      sample,
-    }
-  } catch (error) {
-    return { base, ok: false, error: error instanceof Error ? error.message : 'erro' }
-  } finally {
-    clearTimeout(timer)
-  }
+type Manifest = {
+  name?: string
+  id?: string
+  version?: string
+  description?: string
+  resources?: unknown[]
+  types?: string[]
+  catalogs?: { type?: string; id?: string; name?: string }[]
+  behaviorHints?: { configurationRequired?: boolean; configurable?: boolean }
 }
 
-export async function GET() {
-  const results = await Promise.all(CANDIDATES.map((base) => probe(base)))
-  return NextResponse.json(results)
+type Entry = { transportUrl?: string; manifest?: Manifest }
+
+function resourceNames(manifest: Manifest): string[] {
+  return (manifest.resources ?? []).map((resource) =>
+    typeof resource === 'string' ? resource : ((resource as { name?: string })?.name ?? '?'),
+  )
+}
+
+async function fetchCollection() {
+  const res = await fetch(COLLECTION, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(20000),
+  })
+  if (!res.ok) throw new Error(`coleção ${res.status}`)
+  return (await res.json()) as Entry[]
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url)
+  const mode = url.searchParams.get('mode') ?? 'collection'
+
+  if (mode === 'probe') {
+    const base = url.searchParams.get('u')
+    if (!base) return NextResponse.json({ error: 'faltou u' }, { status: 400 })
+    try {
+      const res = await fetch(`${base.replace(/\/+$/, '')}/manifest.json`, {
+        headers: {
+          accept: 'application/json',
+          'user-agent':
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        },
+        signal: AbortSignal.timeout(12000),
+      })
+      if (!res.ok) return NextResponse.json({ base, ok: false, status: res.status })
+      const manifest = (await res.json()) as Manifest
+      return NextResponse.json({
+        base,
+        ok: true,
+        name: manifest.name,
+        version: manifest.version,
+        resources: resourceNames(manifest),
+        types: manifest.types,
+        catalogs: (manifest.catalogs ?? []).slice(0, 20).map((c) => `${c.type}/${c.id}`),
+      })
+    } catch (error) {
+      return NextResponse.json({
+        base,
+        ok: false,
+        error: error instanceof Error ? error.message : 'erro',
+      })
+    }
+  }
+
+  try {
+    const entries = await fetchCollection()
+    const rows = entries.map((entry) => {
+      const manifest = entry.manifest ?? {}
+      const resources = resourceNames(manifest)
+      const catalogs = manifest.catalogs ?? []
+      return {
+        name: manifest.name ?? '(sem nome)',
+        url: entry.transportUrl ?? '',
+        res: resources.join(','),
+        types: (manifest.types ?? []).join(','),
+        cats: catalogs.length,
+        needConfig: Boolean(manifest.behaviorHints?.configurationRequired),
+      }
+    })
+    return NextResponse.json({
+      total: rows.length,
+      withStream: rows.filter((row) => row.res.includes('stream')).length,
+      withCatalog: rows.filter((row) => row.res.includes('catalog')).length,
+      rows: rows.filter((row) => row.res.includes('catalog') || row.res.includes('stream')),
+    })
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'erro' },
+      { status: 500 },
+    )
+  }
 }
