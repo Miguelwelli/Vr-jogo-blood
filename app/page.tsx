@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { Hero } from '@/components/Hero'
@@ -45,6 +45,38 @@ export default function HomePage() {
   }, [core, addonSignature, profile?.kids])
 
   const rows = useMemo(() => buildHomeRows(addons), [addons])
+
+  // O Iracemaflix monta a lista na hora e leva ~20 s: Doramas/Novelas são
+  // aquecidas já na abertura, para os cards estarem prontos quando a pessoa
+  // rolar até lá (o fetchCatalog guarda em cache).
+  useEffect(() => {
+    const slow = rows.filter((row) =>
+      (row.sources?.length ? row.sources : [{ addon: row.addon }]).some((source) =>
+        source.addon?.includes('iracemaflix'),
+      ),
+    )
+    for (const row of slow) {
+      for (const source of row.sources?.length
+        ? row.sources
+        : [
+            {
+              addon: row.addon,
+              type: row.type,
+              apiType: row.apiType,
+              catalogId: row.catalogId,
+              genre: row.genre,
+            },
+          ]) {
+        void fetchCatalog({
+          addonUrl: source.addon,
+          type: source.type,
+          apiType: source.apiType,
+          catalogId: source.catalogId,
+          genre: source.genre,
+        }).catch(() => undefined)
+      }
+    }
+  }, [rows])
 
   const continueWatching = progress
     .filter((item) => item.position > 0 || item.type === 'series')
