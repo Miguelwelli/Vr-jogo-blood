@@ -528,7 +528,32 @@ interface CatalogRequest {
   extra?: Record<string, string>
 }
 
+/* A home monta ~25 prateleiras; sem freio, todas as buscas saem de uma vez e as
+   lentas (Iracemaflix monta a lista na hora) estouram o tempo. Aqui no máximo
+   quatro catálogos viajam ao mesmo tempo — o resto espera a vez. */
+const MAX_PARALLEL_CATALOGS = 4
+let runningCatalogs = 0
+const catalogQueue: (() => void)[] = []
+
+async function withCatalogSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (runningCatalogs >= MAX_PARALLEL_CATALOGS) {
+    await new Promise<void>((resolve) => catalogQueue.push(resolve))
+  }
+  runningCatalogs += 1
+  try {
+    return await task()
+  } finally {
+    runningCatalogs -= 1
+    const next = catalogQueue.shift()
+    if (next) next()
+  }
+}
+
 export async function fetchCatalog(request: CatalogRequest): Promise<MetaPreview[]> {
+  return withCatalogSlot(() => loadCatalog(request))
+}
+
+async function loadCatalog(request: CatalogRequest): Promise<MetaPreview[]> {
   const extras: string[] = []
   if (request.genre) extras.push(`genre=${encodeURIComponent(request.genre)}`)
   if (request.search) extras.push(`search=${encodeURIComponent(request.search)}`)

@@ -298,13 +298,15 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
     const sources = JSON.parse(sourcesKey) as CatalogSource[]
     if (sources.length === 1) {
       const [only] = sources
+      // Deixa o erro subir: a prateleira mostra "tentar novamente" em vez de
+      // desaparecer sem explicação quando o addon está lento.
       return fetchCatalog({
         addonUrl: only.addon,
         type: only.type,
         apiType: only.apiType,
         catalogId: only.catalogId,
         genre: only.genre,
-      }).catch(() => [])
+      })
     }
     const lists = await Promise.all(
       sources.map((source) =>
@@ -326,6 +328,7 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
         if (item) merged.push(item)
       }
     }
+    if (!merged.length && lists.every((list) => list.length === 0)) return []
     return merged
   }, [sourcesKey], { enabled: inView })
 

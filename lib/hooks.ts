@@ -72,7 +72,7 @@ export function useAsync<T>(
 
 /** Marca quando o elemento chega perto da tela. Usado para só buscar uma
  * prateleira quando ela vai aparecer, em vez de disparar 20 requisições de uma vez. */
-export function useInView<T extends HTMLElement>(rootMargin = '720px 0px') {
+export function useInView<T extends HTMLElement>(rootMargin = '1100px 0px') {
   const ref = useRef<T | null>(null)
   const [inView, setInView] = useState(false)
 
