@@ -359,7 +359,7 @@ function withTimeout(ms: number): AbortSignal {
   return controller.signal
 }
 
-async function requestJson(base: string, path: string): Promise<unknown> {
+async function requestJson(base: string, path: string, budget?: number): Promise<unknown> {
   const key = `${base}${path}`
   const cached = MEMORY.get(key)
   if (cached && Date.now() - cached.at < TTL) return cached.value
@@ -370,7 +370,8 @@ async function requestJson(base: string, path: string): Promise<unknown> {
   // Catálogo de addon brasileiro costuma montar a lista na hora e passar de
   // 10 s na primeira chamada (o resto vem do cache).
   const isCatalog = path.startsWith('/catalog/')
-  const proxyTimeout = isCatalog ? 25000 : 7000
+  const proxyTimeout = budget ?? (isCatalog ? 25000 : 7000)
+  const directTimeout = budget ?? (isCatalog ? 22000 : 9000)
 
   const task = (async () => {
     try {
@@ -388,7 +389,7 @@ async function requestJson(base: string, path: string): Promise<unknown> {
     } catch {
       // Direct call: every Stremio addon is CORS friendly by protocol.
       const res = await fetch(joinPath(base, path), {
-        signal: withTimeout(isCatalog ? 22000 : 9000),
+        signal: withTimeout(directTimeout),
         headers: { accept: 'application/json' },
       })
       if (!res.ok) throw new Error(`addon ${res.status}`)
@@ -549,11 +550,17 @@ async function withCatalogSlot<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function fetchCatalog(request: CatalogRequest): Promise<MetaPreview[]> {
-  return withCatalogSlot(() => loadCatalog(request))
+export async function fetchCatalog(
+  request: CatalogRequest,
+  options: { priority?: boolean; budget?: number } = {},
+): Promise<MetaPreview[]> {
+  // Busca digitada pelo usuário não entra na fila das prateleiras: precisa
+  // responder na hora.
+  const run = () => loadCatalog(request, options.budget)
+  return options.priority ? run() : withCatalogSlot(run)
 }
 
-async function loadCatalog(request: CatalogRequest): Promise<MetaPreview[]> {
+async function loadCatalog(request: CatalogRequest, budget?: number): Promise<MetaPreview[]> {
   const extras: string[] = []
   if (request.genre) extras.push(`genre=${encodeURIComponent(request.genre)}`)
   if (request.search) extras.push(`search=${encodeURIComponent(request.search)}`)
@@ -566,7 +573,11 @@ async function loadCatalog(request: CatalogRequest): Promise<MetaPreview[]> {
 
   const extraPath = extras.length ? `/${extras.join('&')}` : ''
   const path = `/catalog/${request.apiType ?? request.type}/${request.catalogId}${extraPath}.json`
-  const data = await requestJson(normalizeAddonUrl(request.addonUrl) ?? request.addonUrl, path)
+  const data = await requestJson(
+    normalizeAddonUrl(request.addonUrl) ?? request.addonUrl,
+    path,
+    budget,
+  )
   if (!isMetaList(data)) return []
   return dedupeMetas(data.metas)
 }
@@ -989,37 +1000,77 @@ export async function searchMetas(
   query: string,
   typeFilter: 'all' | MediaType = 'all',
   kids = false,
+  /** Chamado a cada addon que responde, para a lista ir aparecendo. */
+  onPartial?: (metas: MetaPreview[]) => void,
 ): Promise<MetaPreview[]> {
   const term = query.trim()
   if (term.length < 2) return []
-  const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
 
   const requests: Promise<MetaPreview[]>[] = []
-  for (const addon of enabled) {
+  for (const addon of addons) {
+    if (!addon.enabled || !addon.manifest) continue
     for (const catalog of searchableCatalogs(addon)) {
       // `anime` é exibido como série; o filtro do app compara o tipo normalizado.
       const type = normalizeMediaType(catalog.type)
       if (!type) continue
       if (typeFilter !== 'all' && type !== typeFilter) continue
       requests.push(
-        fetchCatalog({
-          addonUrl: addon.url,
-          type,
-          apiType: catalog.type,
-          catalogId: catalog.id,
-          search: term,
-        }).catch(() => []),
+        fetchCatalog(
+          {
+            addonUrl: addon.url,
+            type,
+            apiType: catalog.type,
+            catalogId: catalog.id,
+            search: term,
+          },
+          // Busca é interativa: fura a fila e não espera 47 s de um addon morto.
+          { priority: true, budget: 12000 },
+        ).catch(() => [] as MetaPreview[]),
       )
     }
   }
 
   if (!requests.length) return []
-  const groups = await Promise.all(requests)
-  // Alternate between addons/catalogs so results mix movies and series.
-  const merged =
-    groups.length === 1 ? groups[0] : interleave(groups[0] ?? [], groups.slice(1).flat())
-  const unique = dedupeMetas(merged)
-  return filterForProfile(unique, kids)
+
+  // Sem `Promise.all`: um addon lento não pode segurar a lista inteira.
+  const groups: MetaPreview[][] = []
+  let pending = requests.length
+  let finished = false
+  let resolveAll: (value: MetaPreview[]) => void = () => undefined
+  const all = new Promise<MetaPreview[]>((resolve) => {
+    resolveAll = resolve
+  })
+
+  const build = () => {
+    const merged =
+      groups.length === 1 ? groups[0] : interleave(groups[0] ?? [], groups.slice(1).flat())
+    return filterForProfile(dedupeMetas(merged), kids)
+  }
+  // Rede de segurança: se algum addon travar além do orçamento, entrega o que já veio.
+  const deadline = setTimeout(() => {
+    if (finished) return
+    finished = true
+    resolveAll(build())
+  }, 14000)
+
+
+  requests.forEach((request, index) => {
+    void request.then((metas) => {
+      groups[index] = metas
+      pending -= 1
+      if (!finished) {
+        const partial = build()
+        onPartial?.(partial)
+        if (pending === 0) {
+          finished = true
+          clearTimeout(deadline)
+          resolveAll(partial)
+        }
+      }
+    })
+  })
+
+  return all
 }
 
 /* ---------------------------------------------------------------------------

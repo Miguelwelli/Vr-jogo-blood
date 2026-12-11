@@ -108,11 +108,35 @@ function SearchView() {
 
   const signature = addons.map((addon) => `${addon.url}:${addon.enabled}:${!!addon.manifest}`).join('|')
 
-  const results = useAsync(
-    () => searchMetas(addons, debounced, filter, profile?.kids),
-    [debounced, filter, signature, profile?.kids],
-    { enabled: debounced.trim().length >= 2 },
-  )
+  // Resultados vão aparecendo conforme cada addon responde — antes a tela
+  // ficava em "Buscando…" até o addon mais lento terminar (ou desistir).
+  const [results, setResults] = useState<{ data: MetaPreview[]; loading: boolean }>({
+    data: [],
+    loading: false,
+  })
+
+  useEffect(() => {
+    const term = debounced.trim()
+    if (term.length < 2) {
+      setResults({ data: [], loading: false })
+      return
+    }
+    let cancelled = false
+    setResults({ data: [], loading: true })
+    searchMetas(addons, term, filter, profile?.kids, (partial) => {
+      if (!cancelled) setResults({ data: partial, loading: true })
+    })
+      .then((final) => {
+        if (!cancelled) setResults({ data: final, loading: false })
+      })
+      .catch(() => {
+        if (!cancelled) setResults({ data: [], loading: false })
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced, filter, signature, profile?.kids])
 
   // Vitrine da tela inicial da busca: o que está em alta no Cinemeta.
   const trending = useAsync(
@@ -287,15 +311,22 @@ function SearchView() {
         {/* Resultados ou principais buscas */}
         {showResults ? (
           <section className="mt-8">
-            <h2 className="text-[16px] font-semibold text-ink-dim">
-              {results.loading ? (
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-ink-dim">
+              {count > 0 ? (
+                <>
+                  <span>
+                    {count} {count === 1 ? 'resultado' : 'resultados'} para “{debounced}”
+                  </span>
+                  {results.loading && (
+                    <Loader2 size={13} className="animate-spin text-ink-ghost" aria-hidden="true" />
+                  )}
+                </>
+              ) : results.loading ? (
                 <span className="flex items-center gap-2 text-ink-faint">
                   <Loader2 size={13} className="animate-spin" /> Buscando por “{debounced}”…
                 </span>
               ) : (
-                <>
-                  {count} {count === 1 ? 'resultado' : 'resultados'} para “{debounced}”
-                </>
+                <>{count} resultados para “{debounced}”</>
               )}
             </h2>
 
@@ -305,7 +336,7 @@ function SearchView() {
                 está ativo em <Link href="/addons" className="text-ink-dim underline underline-offset-4">Addons</Link>.
               </p>
             ) : (
-              <div className="mt-2 divide-y divide-white/[0.06]">
+              <div className="mt-2 animate-fade-in divide-y divide-white/[0.06]">
                 {(results.data ?? []).map((meta) => (
                   <MetaRow key={`${meta.type}:${meta.id}`} meta={meta} />
                 ))}
