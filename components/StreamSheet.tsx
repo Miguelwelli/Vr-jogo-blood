@@ -28,6 +28,7 @@ import {
 } from '@/lib/addons'
 import { isPortugueseStream, ptTagFor } from '@/lib/ptbr'
 import { rankSources, scoreSource, sourceHost, sourceLabel, type RankedSource } from '@/lib/sources'
+import { pickPlayableSource } from '@/lib/playback'
 import {
   copyText,
   isExternalOnlyStream,
@@ -160,6 +161,9 @@ export function StreamSheet({
   // Play automático: a lista de servidores só aparece se o usuário pedir.
   const [showList, setShowList] = useState(false)
   const autoStarted = useRef(false)
+  // Identifica a rodada de teste de fonte; incrementar cancela a anterior.
+  const probeId = useRef(0)
+  const [probing, setProbing] = useState(false)
   const [onlyPlayable, setOnlyPlayable] = useState(false)
   // Padrão do Sessão: catálogo em português.
   const [ptOnly, setPtOnly] = useState(true)
@@ -349,6 +353,8 @@ export function StreamSheet({
   const playable = useMemo(() => ranked.map((item) => item.stream), [ranked])
 
   // Chegou fonte boa? Play direto — sem passar pela lista de servidores.
+  // Antes de abrir, as primeiras fontes são testadas no próprio navegador:
+  // link morto, HTML ou MKV não chega a virar tela de erro.
   useEffect(() => {
     if (!open || showList || autoStarted.current) return
     // Espera a primeira resposta dos addons: antes disso `data` é null.
@@ -359,12 +365,36 @@ export function StreamSheet({
       return
     }
     autoStarted.current = true
-    setPlaying({ stream: ranked[0].stream, queue: ranked.map((item) => item.stream) })
-  }, [open, showList, state.loading, state.data, state.error, ranked])
+    const id = probeId.current + 1
+    probeId.current = id
+    setProbing(true)
+    void pickPlayableSource(ranked, (source) => recordSource(source.host, 'fail')).then((source) => {
+      if (probeId.current !== id) return
+      setProbing(false)
+      if (!source) {
+        // Nenhuma das testadas abriu: mostra a lista em vez de uma tela de erro.
+        setShowList(true)
+        push({
+          title: 'Nenhuma fonte abriu agora',
+          description:
+            'Os links deste título estão fora do ar, em MKV/P2P ou pedem login. Tente outra fonte na lista.',
+          tone: 'error',
+        })
+        return
+      }
+      const queue = [
+        source.stream,
+        ...ranked.map((item) => item.stream).filter((stream) => stream !== source.stream),
+      ]
+      setPlaying({ stream: source.stream, queue })
+    })
+  }, [open, showList, state.loading, state.data, state.error, ranked, push])
 
   useEffect(() => {
     if (open) return
     autoStarted.current = false
+    probeId.current += 1
+    setProbing(false)
     setShowList(false)
     setPlaying(null)
   }, [open])
@@ -483,10 +513,13 @@ export function StreamSheet({
               <Loader2 size={22} className="animate-spin text-amber-200" />
             </span>
             <div>
-              <p className="text-[14.5px] font-medium text-ink">Procurando a melhor fonte</p>
+              <p className="text-[14.5px] font-medium text-ink">
+                {probing ? 'Testando a fonte' : 'Procurando a melhor fonte'}
+              </p>
               <p className="mx-auto mt-1 max-w-xs text-[12px] leading-5 text-ink-faint">
-                Dublado em português, maior qualidade e o servidor mais rápido primeiro. Se um cair,
-                o próximo entra sozinho.
+                {probing
+                  ? 'Abrindo as primeiras opções para ver qual toca de verdade aqui — as ruins ficam de fora antes do play.'
+                  : 'Dublado em português, maior qualidade e o servidor mais rápido primeiro. Se um cair, o próximo entra sozinho.'}
               </p>
             </div>
             {ranked[0] && (

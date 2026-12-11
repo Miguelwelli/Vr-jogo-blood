@@ -357,7 +357,10 @@ export function PlayerModal({
             const code = event.currentTarget.error?.code
             // 1) link sem extensão que na verdade é HLS
             // 2) link http:// bloqueado por mixed content: tenta https
-            const canHls = !isHlsUrl(src)
+            // Extensão conhecida (.mp4/.mkv/...) não é HLS: não perde tempo
+            // reabrindo o mesmo arquivo como playlist.
+            const isKnownFile = /\.(mp4|m4v|webm|mkv|avi|mov|ts|flv|wmv)(\?|#|$)/i.test(src)
+            const canHls = !isHlsUrl(src) && !isKnownFile
             const nextAttempt =
               attempt === 0
                 ? canHls
@@ -437,6 +440,15 @@ export function PlayerModal({
               <p className="max-w-sm text-[11.5px] leading-5 text-ink-ghost">{exhaustedHint}</p>
             )}
             <div className="flex flex-wrap items-center justify-center gap-2">
+              {onOpenSources && (
+                <button
+                  type="button"
+                  onClick={onOpenSources}
+                  className="btn-accent h-9 px-4 text-[12px]"
+                >
+                  <ListVideo size={13} /> Ver outras fontes
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
