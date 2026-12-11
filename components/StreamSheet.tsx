@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Copy,
@@ -26,7 +26,8 @@ import {
   resolveImdbId,
   type StreamGroup,
 } from '@/lib/addons'
-import { isPortugueseStream, ptTagFor, ptWeight } from '@/lib/ptbr'
+import { isPortugueseStream, ptTagFor } from '@/lib/ptbr'
+import { rankSources, scoreSource, sourceHost, sourceLabel, type RankedSource } from '@/lib/sources'
 import {
   copyText,
   isExternalOnlyStream,
@@ -35,7 +36,6 @@ import {
   isPromoStream,
   isTorrentStream,
   magnetFor,
-  streamHeight,
   stremioDeepLink,
 } from '@/lib/utils'
 import type { MediaType, ProgressItem, Stream } from '@/lib/types'
@@ -154,9 +154,12 @@ export function StreamSheet({
   poster,
   background,
 }: StreamSheetProps) {
-  const { addons, recordProgress } = useStore()
+  const { addons, recordProgress, recordSource, sources } = useStore()
   const { push } = useToast()
   const [playing, setPlaying] = useState<{ stream: Stream; queue: Stream[] } | null>(null)
+  // Play automático: a lista de servidores só aparece se o usuário pedir.
+  const [showList, setShowList] = useState(false)
+  const autoStarted = useRef(false)
   const [onlyPlayable, setOnlyPlayable] = useState(false)
   // Padrão do Sessão: catálogo em português.
   const [ptOnly, setPtOnly] = useState(true)
@@ -306,39 +309,64 @@ export function StreamSheet({
         .filter((group) => group.streams.length > 0)
     }
     const sorted = [...ordered].sort((a, b) => Number(withPlayable(b)) - Number(withPlayable(a)))
-    // Português > reproduzível > resolução, dentro de cada addon.
+    // Mesma régua do play automático: dublado, compatível, resolução e fama.
     return sorted.map((group) => {
       const lang = langByUrl.get(group.addonUrl)
       return {
         ...group,
         streams: [...group.streams].sort(
-          (a, b) =>
-            ptWeight(b, lang) - ptWeight(a, lang) ||
-            Number(isPlayableStream(b)) - Number(isPlayableStream(a)) ||
-            streamHeight(b) - streamHeight(a),
+          (a, b) => scoreSource(b, lang, sources) - scoreSource(a, lang, sources),
         ),
       }
     })
-  }, [allGroups, ptActive, onlyPlayable, langByUrl])
+  }, [allGroups, ptActive, onlyPlayable, langByUrl, sources])
 
-  // Melhor primeiro: link https (o navegador bloqueia mídia http em página
-  // https), depois português, depois resolução.
-  const playable = useMemo(() => {
-    const list = groups.flatMap((group) => group.streams).filter(playsInBrowser)
-    const score = (stream: Stream) => [
-      /^https:/i.test(stream.url ?? '') ? 1 : 0,
-      ptWeight(stream),
-      streamHeight(stream),
-    ]
-    return [...list].sort((a, b) => {
-      const left = score(a)
-      const right = score(b)
-      for (let index = 0; index < left.length; index += 1) {
-        if (left[index] !== right[index]) return right[index] - left[index]
-      }
-      return 0
-    })
-  }, [groups])
+  /**
+   * Fila do play automático: só o que toca no navegador, da melhor para a pior
+   * (dublado > compatível > resolução > servidor que já provou que abre).
+   */
+  const ranked = useMemo<RankedSource[]>(() => {
+    const seen = new Set<string>()
+    const candidates = allGroups.flatMap((group) =>
+      group.streams
+        .filter((stream) => playsInBrowser(stream))
+        .filter((stream) => {
+          const key = streamKey(stream)
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+        .map((stream) => ({
+          stream,
+          addonUrl: group.addonUrl,
+          addonName: group.addonName,
+          addonLang: langByUrl.get(group.addonUrl),
+        })),
+    )
+    return rankSources(candidates, sources)
+  }, [allGroups, langByUrl, sources])
+
+  const playable = useMemo(() => ranked.map((item) => item.stream), [ranked])
+
+  // Chegou fonte boa? Play direto — sem passar pela lista de servidores.
+  useEffect(() => {
+    if (!open || showList || autoStarted.current) return
+    if (state.loading) return
+    if (ranked.length === 0) {
+      // Nada que toque no app: aí sim a lista (P2P, http, avisos) faz sentido.
+      setShowList(true)
+      return
+    }
+    autoStarted.current = true
+    setPlaying({ stream: ranked[0].stream, queue: ranked.map((item) => item.stream) })
+  }, [open, showList, state.loading, ranked])
+
+  useEffect(() => {
+    if (open) return
+    autoStarted.current = false
+    setShowList(false)
+    setPlaying(null)
+  }, [open])
 
   const playableCount = useMemo(
     () =>
@@ -438,7 +466,7 @@ export function StreamSheet({
   return (
     <>
       <Sheet
-        open={open}
+        open={open && !playing}
         onClose={onClose}
         wide
         title={
@@ -448,6 +476,40 @@ export function StreamSheet({
         }
         subtitle={[name, episodeTag, episodeName].filter(Boolean).join('  ·  ')}
       >
+        {!showList ? (
+          <div className="flex flex-col items-center gap-4 py-12 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full border border-amber-200/25 bg-amber-300/[0.08]">
+              <Loader2 size={22} className="animate-spin text-amber-200" />
+            </span>
+            <div>
+              <p className="text-[14.5px] font-medium text-ink">Procurando a melhor fonte</p>
+              <p className="mx-auto mt-1 max-w-xs text-[12px] leading-5 text-ink-faint">
+                Dublado em português, maior qualidade e o servidor mais rápido primeiro. Se um cair,
+                o próximo entra sozinho.
+              </p>
+            </div>
+            {ranked[0] && (
+              <button
+                type="button"
+                onClick={() => {
+                  autoStarted.current = true
+                  setPlaying({ stream: ranked[0].stream, queue: ranked.map((item) => item.stream) })
+                }}
+                className="btn-accent h-10 px-5 text-[12.5px]"
+              >
+                <Play size={13} fill="currentColor" /> Assistir {sourceLabel(ranked[0])}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowList(true)}
+              className="text-[11px] text-ink-ghost underline decoration-white/20 underline-offset-2 transition hover:text-ink-faint"
+            >
+              Ver todas as fontes{allTotal > 0 ? ` (${allTotal})` : ''}
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 text-[11px] leading-4 text-ink-faint">
           <Server size={13} className="mt-0.5 shrink-0 text-ink-ghost" />
           <p>
@@ -769,6 +831,8 @@ export function StreamSheet({
             </p>
           </div>
         )}
+        </>
+        )}
       </Sheet>
 
       {playing && playing.stream.url && (
@@ -776,21 +840,37 @@ export function StreamSheet({
           src={playing.stream.url}
           title={name}
           subtitle={[episodeTag, episodeName].filter(Boolean).join(' · ') || 'Reprodução direta'}
-          onClose={() => setPlaying(null)}
+          onClose={() => {
+            setPlaying(null)
+            setShowList(false)
+            autoStarted.current = false
+            onClose()
+          }}
           onProgress={saveProgress}
+          onSourceOk={() => {
+            if (playing) recordSource(sourceHost(playing.stream), 'ok')
+          }}
+          onOpenSources={() => {
+            setPlaying(null)
+            setShowList(true)
+          }}
           tracks={subtitles.data ?? []}
+          exhausted={playing.queue.length <= 1}
           exhaustedHint={
             playing.queue.length <= 1
-              ? 'Nenhuma fonte abriu no navegador para este título. Tente outro addon ou uma fonte P2P.'
+              ? 'Todos os servidores falharam neste título. Abra as outras fontes para tentar um link P2P ou instalar outro addon.'
               : undefined
           }
           onFailover={() => {
             setPlaying((current) => {
-              if (!current || current.queue.length <= 1) return current
+              if (!current) return current
+              // Servidor que travou perde pontos: na próxima vez ele desce na fila.
+              recordSource(sourceHost(current.stream), 'fail')
+              if (current.queue.length <= 1) return current
               const [, next, ...rest] = current.queue
               push({
-                title: 'Fonte não abriu',
-                description: 'Trocando para a próxima fonte automaticamente.',
+                title: 'Servidor caiu, trocando',
+                description: `Tentando outra fonte automaticamente (${current.queue.length - 1} na reserva).`,
               })
               return { stream: next, queue: [next, ...rest] }
             })

@@ -17,6 +17,7 @@ import {
   getManifest,
   normalizeAddonUrl,
 } from './addons'
+import type { SourceStats } from './sources'
 import type {
   InstalledAddon,
   LibraryItem,
@@ -57,6 +58,8 @@ interface PersistedState {
   searches: Record<string, string[]>
   addons: InstalledAddon[]
   settings: Settings
+  /** Desempenho medido de cada servidor de vídeo (acertos x falhas). */
+  sources: SourceStats
   /** Versão do kit inicial de addons já aplicada neste dispositivo. */
   seed?: number
 }
@@ -82,6 +85,8 @@ interface StoreValue extends PersistedState {
   toggleAddon: (url: string) => void
   refreshAddon: (url: string) => Promise<boolean>
   updateSettings: (patch: Partial<Settings>) => void
+  /** Registra se uma fonte abriu ou travou, para o play escolher melhor na próxima. */
+  recordSource: (host: string, result: 'ok' | 'fail') => void
   resetAll: () => void
 }
 
@@ -96,6 +101,7 @@ function freshState(): PersistedState {
     searches: {},
     addons: DEFAULT_ADDONS.map((addon) => ({ ...addon })),
     settings: { ...DEFAULT_SETTINGS },
+    sources: {},
     seed: SEED_VERSION,
   }
 }
@@ -144,6 +150,10 @@ function readState(): PersistedState {
         typeof parsed.seed === 'number' ? parsed.seed : 0,
       ),
       settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
+      sources:
+        parsed.sources && typeof parsed.sources === 'object'
+          ? (parsed.sources as SourceStats)
+          : {},
       seed: SEED_VERSION,
     }
   } catch {
@@ -450,6 +460,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
   }, [])
 
+  const recordSource = useCallback<StoreValue['recordSource']>((host, result) => {
+    if (!host || host === 'desconhecido') return
+    setState((prev) => {
+      const current = prev.sources[host] ?? { ok: 0, fail: 0 }
+      const next =
+        result === 'ok'
+          ? { ok: Math.min(20, current.ok + 1), fail: Math.max(0, current.fail - 1) }
+          : { ok: current.ok, fail: Math.min(20, current.fail + 1) }
+      return { ...prev, sources: { ...prev.sources, [host]: next } }
+    })
+  }, [])
+
   const resetAll = useCallback(() => {
     if (typeof window !== 'undefined') window.localStorage.removeItem(STORAGE_KEY)
     setState(freshState())
@@ -477,6 +499,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toggleAddon,
     refreshAddon,
     updateSettings,
+    recordSource,
     resetAll,
   }
 

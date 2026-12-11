@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Captions, ExternalLink, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { Captions, ExternalLink, ListVideo, Loader2, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { useBodyLock } from '@/lib/hooks'
 import { Portal } from './Portal'
 import { CastControl } from './CastControl'
@@ -102,6 +102,12 @@ interface PlayerModalProps {
   tracks?: SubtitleTrack[]
   /** Chamado quando a fonte atual falha e existe outra na fila. */
   onFailover?: () => void
+  /** Chamado na primeira vez que o vídeo realmente começa a tocar. */
+  onSourceOk?: () => void
+  /** Abre a lista completa de fontes (o play é automático por padrão). */
+  onOpenSources?: () => void
+  /** Não há mais fonte na reserva: aí o erro é mostrado em vez de trocar. */
+  exhausted?: boolean
   /** Texto extra quando não há mais fonte para tentar. */
   exhaustedHint?: string
 }
@@ -115,6 +121,9 @@ export function PlayerModal({
   onProgress,
   tracks = [],
   onFailover,
+  onSourceOk,
+  onOpenSources,
+  exhausted = false,
   exhaustedHint,
 }: PlayerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -129,6 +138,8 @@ export function PlayerModal({
   }, [])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  // `loaded`: o servidor respondeu (mesmo que o navegador bloqueie o autoplay).
+  const [loaded, setLoaded] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -139,6 +150,12 @@ export function PlayerModal({
   const [activeCaption, setActiveCaption] = useState<string | null>(null)
   const [captionLoading, setCaptionLoading] = useState<string | null>(null)
   const lastSaved = useRef(0)
+  const reportedOk = useRef(false)
+  const failoverRef = useRef<{ fn?: () => void; exhausted: boolean }>({
+    fn: onFailover,
+    exhausted,
+  })
+  failoverRef.current = { fn: onFailover, exhausted }
   const hlsRef = useRef<{ destroy: () => void } | null>(null)
   useBodyLock(true)
 
@@ -148,7 +165,23 @@ export function PlayerModal({
 
   useEffect(() => {
     setAttempt(0)
+    setLoaded(false)
+    reportedOk.current = false
   }, [src])
+
+  // Servidor que não manda nenhum byte não dá erro: o player fica girando. Se
+  // em 14 s nada carregou, considera a fonte morta e troca sozinho.
+  useEffect(() => {
+    if (!onFailover || exhausted) return
+    // Só troca de fonte quando NADA chegou: se o servidor já entregou o vídeo
+    // (autoplay bloqueado no iPhone, por exemplo), a fonte está boa.
+    if (error || playing || loaded) return
+    const timer = window.setTimeout(() => {
+      if (reportedOk.current) return
+      onFailover()
+    }, 14000)
+    return () => window.clearTimeout(timer)
+  }, [src, attempt, reloadKey, error, playing, loaded, onFailover, exhausted])
 
   // Carrega a fonte: HLS quando o link pede, progressivo no resto. Se o
   // <video> recusar um link sem extensão, tentamos de novo como HLS.
@@ -175,6 +208,11 @@ export function PlayerModal({
         hls.attachMedia(video)
         hls.on(Hls.Events.ERROR, (_, data) => {
           if (!data.fatal) return
+          const failover = failoverRef.current
+          if (failover.fn && !failover.exhausted) {
+            failover.fn()
+            return
+          }
           setLoading(false)
           setError('Não foi possível carregar esta fonte. Pode ser um link expirado.')
         })
@@ -263,6 +301,17 @@ export function PlayerModal({
               {subtitle && <p className="mt-0.5 truncate text-[11.5px] text-ink-faint">{subtitle}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              {onOpenSources && (
+                <button
+                  type="button"
+                  onClick={onOpenSources}
+                  className="pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-full border border-white/[0.15] bg-white/10 text-ink backdrop-blur transition hover:bg-white/20"
+                  aria-label="Ver outras fontes"
+                  title="Ver outras fontes"
+                >
+                  <ListVideo size={16} />
+                </button>
+              )}
               <CastControl video={videoEl} title={title} subtitle={subtitle} mediaUrl={upgraded} />
               <button
                 type="button"
@@ -286,14 +335,22 @@ export function PlayerModal({
           {...{ 'x-webkit-airplay': 'allow', 'webkit-playsinline': 'true' }}
           poster=""
           onLoadedMetadata={(event) => {
+            setLoaded(true)
             if (startAt > 0) event.currentTarget.currentTime = startAt
             setLoading(false)
           }}
-          onLoadedData={() => setLoading(false)}
+          onLoadedData={() => {
+            setLoaded(true)
+            setLoading(false)
+          }}
           onWaiting={() => setLoading(true)}
           onPlaying={() => {
             setLoading(false)
             setPlaying(true)
+            if (!reportedOk.current) {
+              reportedOk.current = true
+              onSourceOk?.()
+            }
           }}
           onPause={() => setPlaying(false)}
           onError={(event) => {
@@ -316,7 +373,7 @@ export function PlayerModal({
               return
             }
             // Todas as tentativas técnicas falharam: tenta a próxima fonte.
-            if (onFailover) {
+            if (onFailover && !exhausted) {
               onFailover()
               return
             }
@@ -354,6 +411,23 @@ export function PlayerModal({
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <Loader2 className="animate-spin text-ink-dim" size={28} />
           </div>
+        )}
+
+        {!loading && !error && !playing && (
+          <button
+            type="button"
+            onClick={() => {
+              const video = videoRef.current
+              if (!video) return
+              void video.play().catch(() => undefined)
+            }}
+            className="absolute inset-0 z-10 flex items-center justify-center"
+            aria-label="Reproduzir"
+          >
+            <span className="flex size-16 items-center justify-center rounded-full border border-white/20 bg-black/55 text-ink backdrop-blur transition hover:bg-black/70">
+              <Play size={24} fill="currentColor" />
+            </span>
+          </button>
         )}
 
         {error && (
