@@ -531,7 +531,7 @@ interface CatalogRequest {
 /* A home monta ~25 prateleiras; sem freio, todas as buscas saem de uma vez e as
    lentas (Iracemaflix monta a lista na hora) estouram o tempo. Aqui no máximo
    quatro catálogos viajam ao mesmo tempo — o resto espera a vez. */
-const MAX_PARALLEL_CATALOGS = 4
+const MAX_PARALLEL_CATALOGS = 6
 let runningCatalogs = 0
 const catalogQueue: (() => void)[] = []
 
