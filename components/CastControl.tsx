@@ -381,7 +381,7 @@ export function CastControl({
       {sheet === 'devices' && (
         <Portal>
           <div
-            className="fixed inset-0 z-[140] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
+            className="animate-fade-in fixed inset-0 z-[140] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
             role="dialog"
             aria-modal="true"
             aria-label="Assistir na TV"
@@ -389,7 +389,7 @@ export function CastControl({
               if (event.target === event.currentTarget) setSheet(null)
             }}
           >
-            <div className="animate-fade-up w-full max-w-md overflow-hidden rounded-t-[24px] border border-white/10 bg-noir-900/95 shadow-lift sm:rounded-[26px]">
+            <div className="animate-sheet-up w-full max-w-md overflow-hidden rounded-t-[24px] border border-white/10 bg-noir-900/95 shadow-lift sm:animate-fade-up sm:rounded-[26px]">
               <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.14em] text-ink-ghost">Assistir em</p>
@@ -458,7 +458,7 @@ export function CastControl({
       {sheet === 'remote' && (
         <Portal>
           <div
-            className="fixed inset-0 z-[140] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
+            className="animate-fade-in fixed inset-0 z-[140] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
             role="dialog"
             aria-modal="true"
             aria-label="Controle remoto da TV"
@@ -466,7 +466,7 @@ export function CastControl({
               if (event.target === event.currentTarget) setSheet(null)
             }}
           >
-            <div className="animate-fade-up w-full max-w-md rounded-t-[24px] border border-white/10 bg-noir-900/95 p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift sm:rounded-[26px]">
+            <div className="animate-sheet-up w-full max-w-md rounded-t-[24px] border border-white/10 bg-noir-900/95 p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift sm:animate-fade-up sm:rounded-[26px]">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-amber-200">

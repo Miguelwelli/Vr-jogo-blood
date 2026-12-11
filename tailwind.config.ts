@@ -86,6 +86,31 @@ const config: Config = {
           '0%, 100%': { opacity: '0.55' },
           '50%': { opacity: '1' },
         },
+        'fade-out': {
+          from: { opacity: '1', transform: 'translateY(0) scale(1)' },
+          to: { opacity: '0', transform: 'translateY(6px) scale(0.97)' },
+        },
+        'sheet-up': {
+          from: { opacity: '0', transform: 'translateY(100%)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'card-in': {
+          from: { opacity: '0', transform: 'translateY(16px) scale(0.97)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        'blur-in': {
+          from: { opacity: '0', filter: 'blur(10px)' },
+          to: { opacity: '1', filter: 'blur(0)' },
+        },
+        pop: {
+          '0%': { transform: 'scale(0.82)', opacity: '0' },
+          '55%': { transform: 'scale(1.06)', opacity: '1' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+        'float-slow': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-6px)' },
+        },
       },
       animation: {
         'fade-up': 'fade-up 0.6s cubic-bezier(0.22,1,0.36,1) both',
@@ -94,6 +119,12 @@ const config: Config = {
         shimmer: 'shimmer 1.8s infinite',
         kenburns: 'kenburns 24s ease-out both',
         'pulse-soft': 'pulse-soft 2.6s ease-in-out infinite',
+        'fade-out': 'fade-out 0.22s cubic-bezier(0.4,0,1,1) both',
+        'sheet-up': 'sheet-up 0.42s cubic-bezier(0.32,0.72,0,1) both',
+        'card-in': 'card-in 0.5s cubic-bezier(0.22,1,0.36,1) both',
+        'blur-in': 'blur-in 0.6s cubic-bezier(0.22,1,0.36,1) both',
+        pop: 'pop 0.32s cubic-bezier(0.22,1,0.36,1) both',
+        'float-slow': 'float-slow 5s ease-in-out infinite',
       },
     },
   },

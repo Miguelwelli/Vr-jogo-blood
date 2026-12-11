@@ -176,8 +176,8 @@ function ExploreView() {
         ) : (
           <>
             <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
-              {items.map((meta) => (
-                <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} fluid />
+              {items.map((meta, index) => (
+                <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} index={index % 14} fluid />
               ))}
             </div>
             <div className="mt-10 flex justify-center">

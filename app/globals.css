@@ -71,7 +71,7 @@ body {
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all duration-300 ease-swift select-none disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all duration-300 ease-swift select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
   }
 
   .btn-primary {
@@ -178,8 +178,47 @@ body {
     transform: scale(0.97);
   }
 
+  /* entrada de rota: só opacidade, para não criar containing block e
+     quebrar elementos `position: fixed` das páginas. */
+  .page-enter {
+    animation: fade-in 0.28s ease both;
+  }
+
+  /* card que entra escalonado dentro de uma prateleira. O atraso vem da
+     variável `--d` definida por índice no componente. */
+  .stagger-item {
+    animation: card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  /* prateleiras fora da tela não são renderizadas (scroll mais leve). */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 340px;
+  }
+
+  .tap {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tap:active {
+    transform: scale(0.965);
+  }
+
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* keyframe usado por `.stagger-item` (o Tailwind só emite keyframes de
+   animações usadas via `animate-*`). */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -212,9 +251,18 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
+  }
+  /* nada de entrada escalonada/ken burns: tudo aparece direto */
+  .stagger-item,
+  .page-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 

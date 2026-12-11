@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -201,7 +201,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         </button>
       </div>
 
-      <div className="relative z-10 mx-auto -mt-[26vh] max-w-[1240px] px-4 pb-6 sm:-mt-[28vh] sm:px-6 lg:px-10">
+      <div className="animate-blur-in relative z-10 mx-auto -mt-[26vh] max-w-[1240px] px-4 pb-6 sm:-mt-[28vh] sm:px-6 lg:px-10">
         {metaState.loading && !meta ? (
           <DetailSkeleton />
         ) : !meta || metaState.error ? (
@@ -381,13 +381,17 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                       </div>
                     </div>
 
-                    <ul className="mt-4 space-y-2">
-                      {activeSeason.episodes.map((episode) => {
+                    <ul key={activeSeason.season} className="mt-4 animate-fade-in space-y-2">
+                      {activeSeason.episodes.map((episode, epIndex) => {
                         const number = episode.episode ?? episode.number ?? 0
                         const key = `series:${id}:${episode.season}:${number}`
                         const seen = watched.has(key)
                         return (
-                          <li key={episode.id}>
+                          <li
+                            key={episode.id}
+                            className="stagger-item"
+                            style={{ '--d': `${Math.min(epIndex, 10) * 30}ms` } as CSSProperties}
+                          >
                             <button
                               type="button"
                               onClick={() =>
@@ -517,8 +521,8 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                   subtitle={`Mais de ${genres.map(genrePt).slice(0, 2).join(' e ') || 'catálogo'}`}
                 >
                   <ScrollRow label="Títulos parecidos">
-                    {similar.data?.map((item) => (
-                      <PosterCard key={`${item.type}:${item.id}`} meta={item} />
+                    {similar.data?.map((item, index) => (
+                      <PosterCard key={`${item.type}:${item.id}`} meta={item} index={index} />
                     ))}
                   </ScrollRow>
                 </Row>

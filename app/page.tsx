@@ -73,7 +73,7 @@ export default function HomePage() {
             href="/minha-lista"
           >
             <ScrollRow label="Minha lista">
-              {library.slice(0, 14).map((item) => (
+              {library.slice(0, 14).map((item, index) => (
                 <PosterCard
                   key={`${item.type}:${item.id}`}
                   meta={{
@@ -87,6 +87,7 @@ export default function HomePage() {
                     runtime: item.runtime,
                     genres: item.genres,
                   }}
+                  index={index}
                 />
               ))}
             </ScrollRow>
@@ -110,7 +111,7 @@ export default function HomePage() {
 
         <section className="mx-auto mt-8 max-w-[1560px] px-4 sm:px-6 lg:px-10">
           <div className="relative overflow-hidden rounded-[24px] border border-white/[0.07] bg-[linear-gradient(120deg,rgba(233,148,44,0.10),rgba(255,255,255,0.02)_45%,rgba(120,150,200,0.07))] p-6 sm:p-8">
-            <div className="absolute -right-16 -top-20 size-56 rounded-full bg-amber-400/10 blur-3xl" />
+            <div className="absolute -right-16 -top-20 size-56 animate-float-slow rounded-full bg-amber-400/10 blur-3xl" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-xl">
                 <p className="eyebrow flex items-center gap-2 text-amber-200/80">

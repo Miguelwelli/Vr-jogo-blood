@@ -61,6 +61,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className="dark">
+      <head>
+        {/* pôsteres e fundos vêm desses hosts: abrir a conexão antes ajuda o 1º card */}
+        <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://images.metahub.space" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://i.ytimg.com" />
+      </head>
       <body className="min-h-screen bg-noir text-ink antialiased">
         <a
           href="#conteudo"

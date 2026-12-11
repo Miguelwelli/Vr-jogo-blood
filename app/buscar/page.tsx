@@ -1,6 +1,14 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Loader2, Mic, Play, Search, X } from 'lucide-react'
@@ -318,7 +326,7 @@ function SearchView() {
                   ))}
                 </div>
               ) : (
-                <div className="mt-1 divide-y divide-white/[0.06]">
+                <div className="mt-1 animate-fade-in divide-y divide-white/[0.06]">
                   {(trending.data ?? []).map((meta) => (
                     <MetaRow key={`${meta.type}:${meta.id}`} meta={meta} />
                   ))}
@@ -329,11 +337,12 @@ function SearchView() {
             <section className="mt-9">
               <h2 className="text-[16px] font-semibold text-ink-dim">Navegue por gênero</h2>
               <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {genres.map((item) => (
+                {genres.map((item, index) => (
                   <Link
                     key={item.genre}
+                    style={{ '--d': `${index * 26}ms` } as CSSProperties}
                     href={`/explorar?type=movie&catalog=top&genre=${encodeURIComponent(item.genre)}&title=${encodeURIComponent(item.label)}`}
-                    className="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.025] px-4 py-4 transition hover:border-amber-300/30 hover:bg-white/[0.05]"
+                    className="stagger-item group relative overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.025] px-4 py-4 transition hover:-translate-y-0.5 hover:border-amber-300/30 hover:bg-white/[0.05]"
                   >
                     <span className="relative text-[12.5px] font-medium text-ink-dim transition group-hover:text-ink">
                       {item.label}

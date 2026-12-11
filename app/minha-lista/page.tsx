@@ -76,7 +76,7 @@ export default function MyListPage() {
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
-            {library.map((item) => (
+            {library.map((item, index) => (
               <PosterCard
                 key={`${item.type}:${item.id}`}
                 meta={{
@@ -90,6 +90,7 @@ export default function MyListPage() {
                   runtime: item.runtime,
                   genres: item.genres,
                 }}
+                index={index % 14}
                 fluid
               />
             ))}
@@ -101,8 +102,8 @@ export default function MyListPage() {
         <div className="mt-4">
           <Row title="Sugestões para começar" subtitle="Popular no catálogo agora">
             <ScrollRow label="Sugestões">
-              {suggestions.data?.slice(0, 14).map((meta) => (
-                <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} />
+              {suggestions.data?.slice(0, 14).map((meta, index) => (
+                <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} index={index} />
               ))}
             </ScrollRow>
           </Row>

@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Plus, Check, Play, RotateCcw, Star } from 'lucide-react'
 import { Artwork, ArtworkWide } from './Poster'
 import { useToast } from './Toast'
-import { useStore } from '@/lib/store'
+import { useLibrarySet, useStoreActions } from '@/lib/store'
 import { fetchCatalog, filterForProfile } from '@/lib/addons'
-import { useAsync } from '@/lib/hooks'
+import { useAsync, useInView } from '@/lib/hooks'
 import { cn, genrePt, genresOf, ratingOf, yearOf } from '@/lib/utils'
 import type { CatalogRow, CatalogSource, MetaPreview, ProgressItem } from '@/lib/types'
 
@@ -49,7 +49,7 @@ export function ScrollRow({ children, label }: { children: ReactNode; label: str
         ref={ref}
         onScroll={update}
         aria-label={label}
-        className="no-scrollbar -mx-4 flex snap-x snap-proximity gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-2 pt-1 sm:-mx-6 sm:gap-3.5 sm:px-6 lg:-mx-10 lg:px-10"
+        className="no-scrollbar animate-fade-in -mx-4 flex snap-x snap-proximity gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-2 pt-1 sm:-mx-6 sm:gap-3.5 sm:px-6 lg:-mx-10 lg:px-10"
       >
         {children}
       </div>
@@ -94,7 +94,7 @@ export function Row({
   aside?: ReactNode
 }) {
   return (
-    <section className="relative py-4 sm:py-5">
+    <section className="cv-auto relative py-4 sm:py-5">
       <div className="mb-3 flex items-end justify-between gap-4 px-4 sm:mb-4 sm:px-6 lg:px-10">
         <div className="min-w-0">
           <h2 className="section-title flex items-center gap-2">
@@ -137,16 +137,28 @@ export function RowSkeleton({ count = 7 }: { count?: number }) {
 
 /* -------------------------------------------------------------------------- */
 
-export function PosterCard({ meta, rank, fluid }: { meta: MetaPreview; rank?: number; fluid?: boolean }) {
-  const { isInLibrary, toggleLibrary, profile } = useStore()
+export const PosterCard = memo(function PosterCard({
+  meta,
+  rank,
+  fluid,
+  index = 0,
+}: {
+  meta: MetaPreview
+  rank?: number
+  fluid?: boolean
+  index?: number
+}) {
+  // Contextos separados: salvar progresso no player não redesenha a prateleira.
+  const library = useLibrarySet()
+  const { toggleLibrary, hasProfile } = useStoreActions()
   const { push } = useToast()
-  const saved = isInLibrary(meta.type, meta.id)
+  const saved = library.has(`${meta.type}:${meta.id}`)
   const rating = ratingOf(meta)
   const year = yearOf(meta)
   const typeLabel = TYPE_LABEL[meta.type] ?? 'Título'
 
   const onToggle = () => {
-    if (!profile) return
+    if (!hasProfile) return
     const added = toggleLibrary(meta)
     push({
       title: added ? 'Adicionado à sua lista' : 'Removido da sua lista',
@@ -156,7 +168,13 @@ export function PosterCard({ meta, rank, fluid }: { meta: MetaPreview; rank?: nu
   }
 
   return (
-    <div className={cn('group/card relative flex shrink-0 snap-start items-end', rank ? 'gap-1.5' : 'gap-0')}>
+    <div
+      className={cn(
+        'stagger-item group/card relative flex shrink-0 snap-start items-end',
+        rank ? 'gap-1.5' : 'gap-0',
+      )}
+      style={{ '--d': `${Math.min(index, 11) * 34}ms` } as CSSProperties}
+    >
       {rank !== undefined && (
         <span
           aria-hidden="true"
@@ -241,7 +259,7 @@ export function PosterCard({ meta, rank, fluid }: { meta: MetaPreview; rank?: nu
       </div>
     </div>
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
 
@@ -272,6 +290,9 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
           },
         ],
   )
+
+  // Só busca a prateleira quando ela chega perto da tela (skeleton até lá).
+  const { ref: holder, inView } = useInView<HTMLDivElement>()
 
   const state = useAsync(async () => {
     const sources = JSON.parse(sourcesKey) as CatalogSource[]
@@ -306,16 +327,17 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
       }
     }
     return merged
-  }, [sourcesKey])
+  }, [sourcesKey], { enabled: inView })
 
   const filtered = filterForProfile(state.data ?? [], kids)
   // Prateleiras numeradas são um Top 10 de verdade: nada de numeral 11+.
   const items = row.ranked ? filtered.slice(0, 10) : filtered.slice(0, 20)
-  if (!state.loading && !state.error && items.length === 0) return null
+  if (inView && !state.loading && !state.error && items.length === 0) return null
 
   return (
+    <div ref={holder}>
     <Row title={row.title} subtitle={row.subtitle} href={exploreHref(row)}>
-      {state.loading ? (
+      {!inView || state.loading ? (
         <RowSkeleton />
       ) : state.error ? (
         <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-5 text-[12.5px] text-ink-faint">
@@ -331,18 +353,24 @@ export function CatalogRowSection({ row, kids }: { row: CatalogRow; kids?: boole
       ) : (
         <ScrollRow label={row.title}>
           {items.map((meta, index) => (
-            <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} rank={row.ranked ? index + 1 : undefined} />
+            <PosterCard
+              key={`${meta.type}:${meta.id}`}
+              meta={meta}
+              index={index}
+              rank={row.ranked ? index + 1 : undefined}
+            />
           ))}
         </ScrollRow>
       )}
     </Row>
+    </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
 
 export function ContinueCard({ item }: { item: ProgressItem }) {
-  const { removeProgress } = useStore()
+  const { removeProgress } = useStoreActions()
   const pct = item.duration > 0 ? Math.min(100, Math.round((item.position / item.duration) * 100)) : 0
   const episodeTag =
     item.type === 'series' && item.season !== undefined && item.episode !== undefined

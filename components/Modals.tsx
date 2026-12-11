@@ -38,7 +38,7 @@ export function TrailerModal({
   return (
     <Portal>
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-noir-950/90 px-4 backdrop-blur-xl"
+      className="animate-fade-in fixed inset-0 z-[120] flex items-center justify-center bg-noir-950/90 px-4 backdrop-blur-xl"
       role="dialog"
       aria-modal="true"
       aria-label={`Trailer de ${title}`}
@@ -292,7 +292,7 @@ export function PlayerModal({
 
   return (
     <Portal>
-    <div className="fixed inset-0 z-[130] bg-black">
+    <div className="animate-fade-in fixed inset-0 z-[130] bg-black">
       <div ref={wrapperRef} className="relative flex h-full w-full flex-col bg-black">
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/80 to-transparent p-4 pb-14 sm:p-6 sm:pb-16">
           <div className="flex items-start justify-between gap-4">
@@ -408,7 +408,7 @@ export function PlayerModal({
         </video>
 
         {loading && !error && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="animate-fade-in pointer-events-none absolute inset-0 flex items-center justify-center">
             <Loader2 className="animate-spin text-ink-dim" size={28} />
           </div>
         )}
@@ -597,7 +597,7 @@ export function Sheet({
   return (
     <Portal>
     <div
-      className="fixed inset-0 z-[118] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
+      className="animate-fade-in fixed inset-0 z-[118] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -607,7 +607,7 @@ export function Sheet({
     >
       <div
         className={cn(
-          'animate-fade-up relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-noir-900/95 shadow-lift sm:rounded-[26px]',
+          'animate-sheet-up relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-noir-900/95 shadow-lift sm:animate-fade-up sm:rounded-[26px]',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-xl',
         )}
       >

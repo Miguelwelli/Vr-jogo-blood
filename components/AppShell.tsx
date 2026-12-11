@@ -18,7 +18,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <LiquidFilterDefs />
       {!bare && <TopBar />}
       <main id="conteudo" className={cn('relative min-h-screen', !bare && 'pb-28 sm:pb-32')}>
-        {children}
+        {/* `key` troca a cada rota: a página entra com um fade curto. */}
+        <div key={pathname} className="page-enter">
+          {children}
+        </div>
       </main>
       {!bare && <LiquidDock />}
       {!bare && hydrated && !profile && <ProfileGate />}

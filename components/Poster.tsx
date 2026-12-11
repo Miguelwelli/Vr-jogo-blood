@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { cn, lookOf } from '@/lib/utils'
 
 interface ArtworkProps {
@@ -12,8 +12,19 @@ interface ArtworkProps {
   priority?: boolean
 }
 
+/* A imagem só aparece quando termina de baixar. O estilo é inline porque a
+   classe de hover do card também mexe em `transition` (transform) e as duas
+   transições precisam conviver. */
+const REVEAL: CSSProperties = {
+  transitionProperty: 'opacity, transform',
+  transitionDuration: '560ms, 800ms',
+  transitionTimingFunction: 'ease-out, cubic-bezier(0.22,1,0.36,1)',
+  willChange: 'opacity',
+}
+
 export function Artwork({ src, alt, id, className, priority = false }: ArtworkProps) {
   const [failed, setFailed] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const look = lookOf(id)
 
   if (!src || failed) {
@@ -48,9 +59,12 @@ export function Artwork({ src, alt, id, className, priority = false }: ArtworkPr
       src={src}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
+      onLoad={() => setLoaded(true)}
+      style={{ ...REVEAL, opacity: loaded ? 1 : 0 }}
       className={cn('h-full w-full object-cover', className)}
     />
   )
@@ -58,6 +72,7 @@ export function Artwork({ src, alt, id, className, priority = false }: ArtworkPr
 
 export function ArtworkWide({ src, alt, id, className }: ArtworkProps) {
   const [failed, setFailed] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const look = lookOf(id)
 
   if (!src || failed) {
@@ -80,6 +95,8 @@ export function ArtworkWide({ src, alt, id, className }: ArtworkProps) {
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
+      onLoad={() => setLoaded(true)}
+      style={{ ...REVEAL, opacity: loaded ? 1 : 0 }}
       className={cn('h-full w-full object-cover', className)}
     />
   )

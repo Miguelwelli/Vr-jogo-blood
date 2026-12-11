@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowUpRight,
   Copy,
@@ -727,7 +727,8 @@ export function StreamSheet({
                     return (
                       <li
                         key={`${group.addonUrl}-${index}`}
-                        className="group/stream flex items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.02] pr-1.5 transition hover:border-white/[0.15] hover:bg-white/[0.05]"
+                        className="stagger-item group/stream flex items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.02] pr-1.5 transition hover:border-white/[0.15] hover:bg-white/[0.05]"
+                        style={{ '--d': `${Math.min(index, 12) * 20}ms` } as CSSProperties}
                       >
                         <button
                           type="button"

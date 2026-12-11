@@ -104,7 +104,7 @@ export function CastMenu() {
       {open && (
         <Portal>
           <div
-            className="fixed inset-0 z-[126] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
+            className="animate-fade-in fixed inset-0 z-[126] flex items-end justify-center bg-noir-950/80 backdrop-blur-md sm:items-center sm:px-6"
             role="dialog"
             aria-modal="true"
             aria-label="Conectar na TV"
@@ -112,7 +112,7 @@ export function CastMenu() {
               if (event.target === event.currentTarget) setOpen(false)
             }}
           >
-            <div className="animate-fade-up w-full max-w-md rounded-t-[24px] border border-white/10 bg-noir-900/95 p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift sm:rounded-[26px]">
+            <div className="animate-sheet-up w-full max-w-md rounded-t-[24px] border border-white/10 bg-noir-900/95 p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-lift sm:animate-fade-up sm:rounded-[26px]">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-amber-200">

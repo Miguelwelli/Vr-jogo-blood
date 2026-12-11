@@ -92,6 +92,21 @@ interface StoreValue extends PersistedState {
 
 const StoreContext = createContext<StoreValue | null>(null)
 
+/** Só o necessário para desenhar um card: o Set da lista e as ações. Assim o
+ * card não re-renderiza a cada 5 s quando o progresso do player é salvo. */
+interface StoreActions {
+  hasProfile: boolean
+  toggleLibrary: StoreValue['toggleLibrary']
+  recordProgress: StoreValue['recordProgress']
+  removeProgress: StoreValue['removeProgress']
+  addRecentSearch: StoreValue['addRecentSearch']
+  removeRecentSearch: StoreValue['removeRecentSearch']
+  clearSearches: StoreValue['clearSearches']
+}
+
+const LibrarySetContext = createContext<Set<string>>(new Set())
+const StoreActionsContext = createContext<StoreActions | null>(null)
+
 function freshState(): PersistedState {
   return {
     profiles: [],
@@ -342,6 +357,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         const key = `${item.type}:${item.id}${item.season !== undefined ? `:${item.season}:${item.episode}` : ''}`
         const list = prev.progress[profile.id] ?? []
+        const current = list.find((entry) => entry.key === key)
+        // O player salva a cada poucos segundos: ignora oscilações de <3 s para
+        // não re-renderizar a árvore inteira à toa.
+        if (
+          current &&
+          Math.abs(current.position - item.position) < 3 &&
+          current.duration === item.duration &&
+          Date.now() - current.updatedAt < 5000
+        ) {
+          return prev
+        }
         const rest = list.filter((entry) => entry.key !== key)
         return {
           ...prev,
@@ -480,7 +506,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState(freshState())
   }, [])
 
-  const value: StoreValue = {
+  const librarySet = useMemo(
+    () => new Set(currentLibrary.map((item) => `${item.type}:${item.id}`)),
+    [currentLibrary],
+  )
+
+  const actions = useMemo<StoreActions>(
+    () => ({
+      hasProfile: Boolean(profile),
+      toggleLibrary,
+      recordProgress,
+      removeProgress,
+      addRecentSearch,
+      removeRecentSearch,
+      clearSearches,
+    }),
+    [
+      profile,
+      toggleLibrary,
+      recordProgress,
+      removeProgress,
+      addRecentSearch,
+      removeRecentSearch,
+      clearSearches,
+    ],
+  )
+
+  const value: StoreValue = useMemo(() => ({
     ...state,
     hydrated,
     profile,
@@ -504,9 +556,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateSettings,
     recordSource,
     resetAll,
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [state, hydrated, profile, librarySet])
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+  return (
+    <StoreContext.Provider value={value}>
+      <StoreActionsContext.Provider value={actions}>
+        <LibrarySetContext.Provider value={librarySet}>{children}</LibrarySetContext.Provider>
+      </StoreActionsContext.Provider>
+    </StoreContext.Provider>
+  )
+}
+
+export function useLibrarySet(): Set<string> {
+  return useContext(LibrarySetContext)
+}
+
+export function useStoreActions(): StoreActions {
+  const context = useContext(StoreActionsContext)
+  if (!context) throw new Error('useStoreActions precisa estar dentro de StoreProvider')
+  return context
 }
 
 export function useStore(): StoreValue {

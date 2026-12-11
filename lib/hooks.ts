@@ -70,6 +70,36 @@ export function useAsync<T>(
   return { ...state, reload }
 }
 
+/** Marca quando o elemento chega perto da tela. Usado para só buscar uma
+ * prateleira quando ela vai aparecer, em vez de disparar 20 requisições de uma vez. */
+export function useInView<T extends HTMLElement>(rootMargin = '720px 0px') {
+  const ref = useRef<T | null>(null)
+  const [inView, setInView] = useState(false)
+
+  useEffect(() => {
+    if (inView) return
+    const node = ref.current
+    if (!node) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [inView, rootMargin])
+
+  return { ref, inView }
+}
+
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(false)
   useEffect(() => {

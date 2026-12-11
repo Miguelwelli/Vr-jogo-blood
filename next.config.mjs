@@ -13,6 +13,10 @@ const nextConfig = {
     ],
   },
   poweredByHeader: false,
+  experimental: {
+    // importa só os ícones usados: bundle e first load menores
+    optimizePackageImports: ['lucide-react'],
+  },
 }
 
 export default nextConfig

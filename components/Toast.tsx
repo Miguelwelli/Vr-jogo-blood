@@ -1,6 +1,15 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { AlertTriangle, Check, Info, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Toast } from '@/lib/types'
@@ -11,11 +20,34 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null)
 
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([])
+type LiveToast = Toast & { leaving?: boolean }
 
-  const dismiss = useCallback((id: string) => {
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<LiveToast[]>([])
+  const timers = useRef(new Map<string, number>())
+
+  const remove = useCallback((id: string) => {
+    timers.current.delete(id)
     setToasts((prev) => prev.filter((toast) => toast.id !== id))
+  }, [])
+
+  // Sai com animação: marca `leaving` e só remove do DOM 220 ms depois.
+  const dismiss = useCallback(
+    (id: string) => {
+      const pending = timers.current.get(id)
+      if (pending) window.clearTimeout(pending)
+      setToasts((prev) => prev.map((toast) => (toast.id === id ? { ...toast, leaving: true } : toast)))
+      timers.current.set(id, window.setTimeout(() => remove(id), 220))
+    },
+    [remove],
+  )
+
+  useEffect(() => {
+    const map = timers.current
+    return () => {
+      map.forEach((timer) => window.clearTimeout(timer))
+      map.clear()
+    }
   }, [])
 
   const push = useCallback(
@@ -24,16 +56,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setToasts((prev) => {
         // Ação repetida não empilha o mesmo aviso: reinicia o que já está na tela.
         const duplicate = prev.findIndex(
-          (item) => item.title === toast.title && item.description === toast.description,
+          (item) =>
+            !item.leaving && item.title === toast.title && item.description === toast.description,
         )
         if (duplicate !== -1) {
           const next = [...prev]
           next[duplicate] = { ...toast, id }
           return next
         }
-        return [...prev.slice(-2), { ...toast, id }]
+        return [...prev.filter((item) => !item.leaving).slice(-2), { ...toast, id }]
       })
-      window.setTimeout(() => dismiss(id), 3600)
+      timers.current.set(id, window.setTimeout(() => dismiss(id), 3600))
     },
     [dismiss],
   )
@@ -52,7 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className={cn(
               'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-white/10 bg-noir-800/90 px-4 py-3 shadow-lift backdrop-blur-2xl',
-              'animate-fade-up',
+              toast.leaving ? 'animate-fade-out' : 'animate-fade-up',
             )}
           >
             <span
