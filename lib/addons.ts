@@ -1067,6 +1067,29 @@ export async function resolveImdbId(
   return fallback
 }
 
+/**
+ * Addon que declara o prefixo do id (xtream-, zintv:, kitsu:…) responde esse
+ * título; os outros só dariam 404. Consultar na ordem certa evita 30 idas e
+ * vindas antes de achar a meta.
+ */
+function prefersId(addon: InstalledAddon, id: string): boolean {
+  const manifest = addon.manifest
+  if (!manifest) return false
+  const prefixes = [
+    ...(manifest.idPrefixes ?? []),
+    ...(manifest.resources ?? []).flatMap((resource) =>
+      typeof resource === 'object' && Array.isArray(resource.idPrefixes)
+        ? resource.idPrefixes
+        : [],
+    ),
+  ]
+  return prefixes.some((prefix) => typeof prefix === 'string' && prefix && id.startsWith(prefix))
+}
+
+function matchingFirst<T extends InstalledAddon>(addons: T[], id: string): T[] {
+  return [...addons].sort((a, b) => Number(prefersId(b, id)) - Number(prefersId(a, id)))
+}
+
 /** Alguns addons respondem 200 com `meta.name` de erro em vez de 404. */
 function looksLikeErrorText(value: string): boolean {
   return /error getting|please try again|try again later|failed to (fetch|load)|internal server error|não encontrad|erro ao carregar/i.test(
@@ -1083,7 +1106,7 @@ export async function fetchMeta(
     (addon) => addon.enabled && addon.manifest && addonSupports(addon, 'meta'),
   )
   const attempts = enabled.length
-    ? enabled
+    ? matchingFirst(enabled, id)
     : [{ url: CINEMETA_URL, enabled: true, manifest: undefined }]
 
   for (const addon of attempts) {
@@ -1218,7 +1241,7 @@ export async function fetchStreams(
     ])
 
   return Promise.all(
-    enabled.map((addon) =>
+    matchingFirst(enabled, id).map((addon) =>
       deadline(
         (async () => {
           try {
