@@ -3,6 +3,9 @@ import { SITE_URL } from '@/lib/site'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+// Catálogos grandes (listas de M3U, por exemplo) passam de 10 s na primeira
+// chamada; o cache do CDN resolve as seguintes.
+export const maxDuration = 60
 
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:'])
 
@@ -59,7 +62,7 @@ export async function GET(request: Request) {
         accept: 'application/json',
         'user-agent': `Sessao/1.0 (+${SITE_URL})`,
       },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(25000),
       next: { revalidate: 600 },
     })
 

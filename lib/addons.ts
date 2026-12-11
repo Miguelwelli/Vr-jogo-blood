@@ -367,12 +367,17 @@ async function requestJson(base: string, path: string): Promise<unknown> {
   const inflight = INFLIGHT.get(key)
   if (inflight) return inflight
 
+  // Catálogo de addon brasileiro costuma montar a lista na hora e passar de
+  // 10 s na primeira chamada (o resto vem do cache).
+  const isCatalog = path.startsWith('/catalog/')
+  const proxyTimeout = isCatalog ? 25000 : 7000
+
   const task = (async () => {
     try {
       const res = await fetch(
         `/api/stremio?u=${encodeURIComponent(base)}&p=${encodeURIComponent(path)}`,
         {
-          signal: withTimeout(7000),
+          signal: withTimeout(proxyTimeout),
           headers: { accept: 'application/json' },
         },
       )
@@ -383,7 +388,7 @@ async function requestJson(base: string, path: string): Promise<unknown> {
     } catch {
       // Direct call: every Stremio addon is CORS friendly by protocol.
       const res = await fetch(joinPath(base, path), {
-        signal: withTimeout(9000),
+        signal: withTimeout(isCatalog ? 22000 : 9000),
         headers: { accept: 'application/json' },
       })
       if (!res.ok) throw new Error(`addon ${res.status}`)
