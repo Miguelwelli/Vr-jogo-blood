@@ -30,7 +30,7 @@ import type {
 const STORAGE_KEY = 'sessao:state:v1'
 
 /** Incrementar reaplica o kit inicial apenas para quem nunca recebeu esta versão. */
-const SEED_VERSION = 13
+const SEED_VERSION = 14
 
 export const AVATAR_VARIANTS = ['sol', 'lua', 'onda', 'prisma', 'folha', 'fita'] as const
 export type AvatarVariant = (typeof AVATAR_VARIANTS)[number]
@@ -110,6 +110,8 @@ function seedAddons(addons: InstalledAddon[], applied: number): InstalledAddon[]
   // v11: FrostStream só entrega fonte com conta no site — sai do kit inicial.
   // v12: entram os dez addons de desenhos e animes (Anime Kitsu, HdHub, ZinTV…).
   // v13: o Veyra sai do kit (sem instalação/config ele só devolve link do site).
+  // v14: entram catálogos extras (novidades, animes da temporada, desenhos,
+  //       plataformas) e a fonte PT-BR PleiadesStream.
   const base =
     applied > 0 && applied < 11
       ? addons.filter((addon) => addon.url !== FROSTSTREAM_URL)

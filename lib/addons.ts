@@ -36,6 +36,20 @@ export const HDHUB_URL = 'https://hdhub.thevolecitor.qzz.io'
 export const VEYRA_URL = 'https://veyra.shardweb.app'
 export const FLIX_STREAMS_FREE_URL = 'https://free.flixnest.app'
 export const ZINTV_URL = 'https://streambr.onrender.com'
+/* Catálogos e fontes extras — todos verificados um a um (manifest + primeira
+ * página do catálogo) antes de entrar no kit. */
+export const WATCH_ATLAS_URL = 'https://watch-atlas.pages.dev'
+export const CINESENSE_URL = 'https://api.cinesenseai.com/stremio'
+export const TMDB_ADDON_URL = 'https://94c8cb9f702d-tmdb-addon.baby-beamup.club'
+export const STREAMING_CATALOGS_URL =
+  'https://7a82163c306e-stremio-netflix-catalog-addon.baby-beamup.club'
+export const ANIME_SEASON_URL = 'https://victorgveloso.github.io/animes-season-addon'
+export const BEST_OF_IMDB_URL = 'https://bestofimdb.netlify.app'
+export const LOONEY_URL = 'https://yancha10.github.io/stremio-dragonball-es-catalog/looney'
+export const PIXAR_URL = 'https://yancha10.github.io/stremio-dragonball-es-catalog/pixar'
+export const DISNEY_ANIMATION_URL =
+  'https://yancha10.github.io/stremio-dragonball-es-catalog/disney'
+export const PLEIADES_URL = 'https://pleiadesstream.duckdns.org/addon/pleiades'
 
 /**
  * Addons que instalam fontes boas mas cujo catálogo não abre sem configuração
@@ -243,6 +257,26 @@ export const DEFAULT_ADDONS: InstalledAddon[] = [
   { url: TORRENTS_DB_URL, enabled: true, lang: 'en', nickname: 'TorrentsDB' },
   { url: COMET_URL, enabled: true, lang: 'en', nickname: 'Comet' },
   { url: MEDIAFUSION_URL, enabled: true, lang: 'en', nickname: 'MediaFusion' },
+
+  /* Catálogos extras: novidades, plataformas, animes e desenhos. */
+  { url: WATCH_ATLAS_URL, enabled: true, lang: 'en', nickname: 'Watch Atlas' },
+  { url: TMDB_ADDON_URL, enabled: true, lang: 'en', nickname: 'TMDB' },
+  {
+    url: STREAMING_CATALOGS_URL,
+    enabled: true,
+    lang: 'en',
+    nickname: 'Catálogos de streaming',
+  },
+  { url: ANIME_SEASON_URL, enabled: true, lang: 'en', nickname: 'Animes da temporada' },
+  { url: TORRENT_CATALOGS_URL, enabled: true, lang: 'en', nickname: 'Torrent Catalogs' },
+  { url: BEST_OF_IMDB_URL, enabled: true, lang: 'en', nickname: 'Best of IMDb' },
+  { url: CINESENSE_URL, enabled: true, lang: 'en', nickname: 'CineSenseAI' },
+  { url: LOONEY_URL, enabled: true, lang: 'en', nickname: 'Looney Tunes' },
+  { url: PIXAR_URL, enabled: true, lang: 'en', nickname: 'Pixar' },
+  { url: DISNEY_ANIMATION_URL, enabled: true, lang: 'en', nickname: 'Disney Animação' },
+
+  /* Fonte PT-BR extra: PleiadesStream (doramas, animes e filmes dublados). */
+  { url: PLEIADES_URL, enabled: true, lang: 'pt', nickname: 'PleiadesStream' },
 ]
 
 /** Nome exibido de um addon (apelido do Sessão vence o nome do manifesto). */
@@ -596,6 +630,74 @@ const STREAMING_SHELVES: { key: string; title: string; slug: string; subtitle: s
   },
 ]
 
+/** Id do catálogo equivalente no addon "Streaming Catalogs". */
+const PLATFORM_CATALOG_ID: Record<string, string> = {
+  nfx: 'nfx',
+  dnp: 'dnp',
+  prv: 'amp',
+  mxx: 'hbm',
+}
+
+/** Prateleiras extras: novidades, animes da temporada, desenhos e afins. */
+const EXTRA_SHELVES: {
+  key: string
+  title: string
+  subtitle?: string
+  picks: [string, MediaType, string][]
+}[] = [
+  {
+    key: 'novidades-cinema',
+    title: 'Chegando no cinema',
+    subtitle: 'Estreias e lançamentos recentes',
+    picks: [[WATCH_ATLAS_URL, 'movie', 'wa-new-releases']],
+  },
+  {
+    key: 'novidades-series',
+    title: 'Séries recém-chegadas',
+    subtitle: 'Estreias e episódios frescos',
+    picks: [
+      [WATCH_ATLAS_URL, 'series', 'wa-new-shows'],
+      [WATCH_ATLAS_URL, 'series', 'wa-fresh-episodes'],
+    ],
+  },
+  {
+    key: 'animes-temporada',
+    title: 'Animes da temporada',
+    subtitle: 'Episódios novos, dublados ou legendados',
+    picks: [
+      [ANIME_SEASON_URL, 'series', 'latest_anime_seasons'],
+      [ANIME_SEASON_URL, 'movie', 'latest_anime_seasons'],
+    ],
+  },
+  {
+    key: 'desenhos-classicos',
+    title: 'Desenhos clássicos',
+    subtitle: 'Looney Tunes, Hanna-Barbera e companhia',
+    picks: [
+      [LOONEY_URL, 'movie', 'looney-clasicos'],
+      [LOONEY_URL, 'series', 'looney-series'],
+    ],
+  },
+  {
+    key: 'animacao-familia',
+    title: 'Pixar e Disney',
+    subtitle: 'Animação para assistir em família',
+    picks: [
+      [PIXAR_URL, 'movie', 'pixar-estrenos'],
+      [DISNEY_ANIMATION_URL, 'movie', 'disney-animacion'],
+    ],
+  },
+  {
+    key: 'mais-baixados',
+    title: 'Mais baixados',
+    subtitle: 'O que todo mundo está procurando',
+    picks: [
+      [TORRENT_CATALOGS_URL, 'movie', 'top-movies'],
+      [TORRENT_CATALOGS_URL, 'series', 'top-series'],
+    ],
+  },
+]
+
 export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
   const enabled = addons.filter((addon) => addon.enabled && addon.manifest)
   const core = enabled.find((addon) => hasCatalog(addon, 'movie', 'top')) ?? enabled[0]
@@ -644,6 +746,18 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
         if (series) sources.push({ addon: addon.url, type: 'series', catalogId: series.id })
         if (sources.length) break
       }
+      // Segunda fonte: os catálogos de plataforma do addon "Streaming Catalogs"
+      // (Netflix, Disney+, Prime, Max, Apple TV+) servem ids do IMDb e
+      // engordam a mesma prateleira quando o ZinTV vem curto.
+      const alt = PLATFORM_CATALOG_ID[shelf.slug]
+      const extra = enabled.find((addon) => addon.url === STREAMING_CATALOGS_URL)
+      if (alt && extra) {
+        const catalogs = extra.manifest?.catalogs ?? []
+        for (const type of ['movie', 'series'] as MediaType[]) {
+          const catalog = catalogs.find((item) => item.type === type && item.id === alt)
+          if (catalog) sources.push({ addon: extra.url, type, catalogId: catalog.id })
+        }
+      }
       if (!sources.length) continue
       const [first] = sources
       rows.push({
@@ -658,6 +772,35 @@ export function buildHomeRows(addons: InstalledAddon[]): CatalogRow[] {
     }
   } catch {
     // catálogo de streaming quebrado não pode derrubar a home
+  }
+
+  // Prateleiras extras (só entram as que o addon instalado realmente serve).
+  try {
+    for (const shelf of EXTRA_SHELVES) {
+      const sources: CatalogSource[] = []
+      for (const [url, type, catalogId] of shelf.picks) {
+        const addon = enabled.find((item) => item.url === url)
+        if (!addon) continue
+        const catalog = (addon.manifest?.catalogs ?? []).find(
+          (item) => item.type === type && item.id === catalogId,
+        )
+        if (!catalog) continue
+        sources.push({ addon: url, type, catalogId })
+      }
+      if (!sources.length) continue
+      const [first] = sources
+      rows.push({
+        key: shelf.key,
+        title: shelf.title,
+        subtitle: shelf.subtitle,
+        addon: first.addon,
+        type: first.type,
+        catalogId: first.catalogId,
+        sources,
+      })
+    }
+  } catch {
+    // prateleira extra quebrada não pode derrubar a home
   }
 
   // Uma única prateleira de desenhos e animes: anime (Kitsu) + animação da
