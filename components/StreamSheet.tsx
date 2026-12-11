@@ -351,15 +351,16 @@ export function StreamSheet({
   // Chegou fonte boa? Play direto — sem passar pela lista de servidores.
   useEffect(() => {
     if (!open || showList || autoStarted.current) return
-    if (state.loading) return
-    if (ranked.length === 0) {
-      // Nada que toque no app: aí sim a lista (P2P, http, avisos) faz sentido.
+    // Espera a primeira resposta dos addons: antes disso `data` é null.
+    if (state.loading || (state.data === null && !state.error)) return
+    if (state.error || ranked.length === 0) {
+      // Nada que toque no app (ou deu erro): aí sim a lista, com os avisos.
       setShowList(true)
       return
     }
     autoStarted.current = true
     setPlaying({ stream: ranked[0].stream, queue: ranked.map((item) => item.stream) })
-  }, [open, showList, state.loading, ranked])
+  }, [open, showList, state.loading, state.data, state.error, ranked])
 
   useEffect(() => {
     if (open) return
