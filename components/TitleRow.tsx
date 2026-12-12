@@ -125,7 +125,7 @@ export function RowSkeleton({ count = 7 }: { count?: number }) {
   return (
     <div className="flex gap-2.5 overflow-hidden sm:gap-3.5">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="w-[132px] shrink-0 sm:w-[156px] lg:w-[178px]">
+        <div key={index} className="w-[132px] shrink-0 sm:w-[156px] lg:w-[178px] xl:w-[188px] 2xl:w-[204px]">
           <div className="shine aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-white/[0.045]" />
           <div className="shine mt-2.5 h-2.5 w-3/4 overflow-hidden rounded-full bg-white/[0.045]" />
           <div className="shine mt-2 h-2 w-1/2 overflow-hidden rounded-full bg-white/[0.03]" />
@@ -181,8 +181,8 @@ export const PosterCard = memo(function PosterCard({
           className={cn(
             'pointer-events-none shrink-0 select-none self-end pb-10 text-center font-serif leading-[0.7] text-outline sm:pb-12',
             rank >= 10
-              ? 'w-[62px] text-[62px] sm:w-[78px] sm:text-[78px]'
-              : 'w-[38px] text-[68px] sm:w-[46px] sm:text-[84px]',
+              ? 'w-[62px] text-[62px] sm:w-[78px] sm:text-[78px] xl:w-[86px] xl:text-[86px]'
+              : 'w-[38px] text-[68px] sm:w-[46px] sm:text-[84px] xl:w-[50px] xl:text-[92px]',
           )}
         >
           {rank}
@@ -193,10 +193,10 @@ export const PosterCard = memo(function PosterCard({
         className={cn(
           'relative shrink-0',
           rank
-            ? 'w-[118px] sm:w-[142px] lg:w-[158px]'
+            ? 'w-[118px] sm:w-[142px] lg:w-[158px] xl:w-[168px] 2xl:w-[180px]'
             : fluid
               ? 'w-full'
-              : 'w-[132px] sm:w-[156px] lg:w-[178px]',
+              : 'w-[132px] sm:w-[156px] lg:w-[178px] xl:w-[188px] 2xl:w-[204px]',
         )}
       >
         <Link
@@ -381,7 +381,7 @@ export function ContinueCard({ item }: { item: ProgressItem }) {
       : null
 
   return (
-    <div className="group/cont relative w-[248px] shrink-0 snap-start sm:w-[300px]">
+    <div className="group/cont relative w-[248px] shrink-0 snap-start sm:w-[300px] lg:w-[322px] xl:w-[348px]">
       <Link
         href={`/titulo/${item.type}/${item.id}`}
         className="block overflow-hidden rounded-xl ring-1 ring-white/[0.06] transition duration-500 group-hover/cont:ring-white/25"

@@ -37,7 +37,7 @@ function HeroTitle({ meta }: { meta: MetaPreview }) {
   }
 
   return (
-    <h1 className="max-w-[16ch] font-serif text-[42px] leading-[0.98] tracking-[-0.02em] text-ink text-shadow-hero sm:text-[62px] lg:text-[78px]">
+    <h1 className="max-w-[16ch] font-serif text-[42px] leading-[0.98] tracking-[-0.02em] text-ink text-shadow-hero sm:text-[62px] lg:text-[76px] xl:text-[84px]">
       {meta.name}
     </h1>
   )
@@ -209,7 +209,7 @@ export function Hero({
           </div>
 
           {active.description && (
-            <p className="mt-4 max-w-xl text-[13.5px] leading-[1.65] text-ink-dim/95 sm:text-sm">
+            <p className="mt-4 max-w-xl text-[13.5px] leading-[1.65] text-ink-dim/95 sm:text-[14.5px] sm:leading-[1.7]">
               <span className="line-clamp-3">{active.description}</span>
             </p>
           )}

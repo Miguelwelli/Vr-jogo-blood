@@ -206,7 +206,7 @@ function SearchView() {
 
   return (
     <div className="page-glow min-h-screen">
-      <div className="mx-auto max-w-[720px] px-4 pb-16 pt-20 sm:pt-24">
+      <div className="mx-auto max-w-[820px] px-4 pb-16 pt-20 sm:pt-24">
         {/* Campo de busca */}
         <div className="flex h-14 items-center gap-3 rounded-2xl border border-white/[0.12] bg-white/[0.05] px-4 transition-colors focus-within:border-amber-300/40 focus-within:bg-white/[0.07]">
           <Search size={18} className="shrink-0 text-ink-faint" />

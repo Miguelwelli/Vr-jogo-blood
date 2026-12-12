@@ -95,7 +95,7 @@ body {
   }
 
   .section-title {
-    @apply text-[19px] font-semibold tracking-[-0.02em] text-ink md:text-[22px];
+    @apply text-[19px] font-semibold tracking-[-0.02em] text-ink md:text-[22px] xl:text-[23.5px];
   }
 
   .eyebrow {

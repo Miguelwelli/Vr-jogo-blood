@@ -25,11 +25,11 @@ export default function MyListPage() {
 
   return (
     <div className="page-glow min-h-screen">
-      <div className="mx-auto max-w-[1360px] px-4 pb-8 pt-24 sm:px-6 sm:pt-28 lg:px-10">
+      <div className="mx-auto max-w-[1560px] px-4 pb-8 pt-24 sm:px-6 sm:pt-28 lg:px-10">
         <p className="eyebrow">Sua coleção</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-serif text-[38px] leading-[1.02] tracking-tight text-ink sm:text-[52px]">
+            <h1 className="font-serif text-[38px] leading-[1.02] tracking-tight text-ink sm:text-[52px] lg:text-[56px]">
               Minha <em className="text-amber-300">lista</em>
             </h1>
             <p className="mt-2 text-[12.5px] text-ink-faint">
@@ -46,7 +46,7 @@ export default function MyListPage() {
         </div>
 
         {!hydrated ? (
-          <div className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+          <div className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
             {Array.from({ length: 7 }).map((_, index) => (
               <div key={index}>
                 <div className="shine aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-white/[0.05]" />
@@ -75,7 +75,7 @@ export default function MyListPage() {
             </div>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+          <div className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
             {library.map((item, index) => (
               <PosterCard
                 key={`${item.type}:${item.id}`}

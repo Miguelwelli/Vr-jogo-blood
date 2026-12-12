@@ -49,7 +49,7 @@ export default function ProfilePage() {
 
   return (
     <div className="page-glow min-h-screen">
-      <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 lg:px-10">
+      <div className="mx-auto max-w-[1280px] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 lg:px-10">
         <p className="eyebrow">Perfil</p>
 
         <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">

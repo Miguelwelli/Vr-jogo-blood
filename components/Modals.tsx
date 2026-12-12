@@ -46,7 +46,7 @@ export function TrailerModal({
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="w-full max-w-5xl animate-scale-in">
+      <div className="w-full max-w-5xl animate-scale-in xl:max-w-[1120px]">
         <div className="mb-3 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="eyebrow">Trailer</p>
@@ -620,7 +620,7 @@ export function Sheet({
       <div
         className={cn(
           'animate-sheet-up relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-noir-900/95 shadow-lift sm:animate-fade-up sm:rounded-[26px]',
-          wide ? 'sm:max-w-3xl' : 'sm:max-w-xl',
+          wide ? 'sm:max-w-3xl lg:max-w-[820px]' : 'sm:max-w-xl lg:max-w-[600px]',
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 py-4 sm:px-6">

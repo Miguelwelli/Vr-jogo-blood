@@ -212,7 +212,8 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
   const [manage, setManage] = useState(false)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const isDesktop = useMediaQuery('(min-width: 640px)')
-  const avatarSize = isDesktop ? 124 : 92
+  const isLarge = useMediaQuery('(min-width: 1280px)')
+  const avatarSize = isLarge ? 148 : isDesktop ? 124 : 92
 
   useEffect(() => {
     document.body.style.overflow = variant === 'overlay' ? 'hidden' : ''
@@ -307,15 +308,15 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
         ) : (
           <>
             <p className="eyebrow mb-3">Perfis</p>
-            <h1 className="text-center font-serif text-[40px] leading-[1.05] tracking-tight text-ink sm:text-[54px]">
+            <h1 className="text-center font-serif text-[40px] leading-[1.05] tracking-tight text-ink sm:text-[54px] lg:text-[60px]">
               Quem está <em className="text-amber-300">assistindo</em>?
             </h1>
 
-            <div className="mt-10 flex max-w-4xl flex-wrap items-start justify-center gap-x-7 gap-y-8 sm:mt-12 sm:gap-x-10">
+            <div className="mt-10 flex max-w-5xl flex-wrap items-start justify-center gap-x-7 gap-y-8 sm:mt-12 sm:gap-x-10 lg:gap-x-12">
               <button
                 type="button"
                 onClick={chooseGuest}
-                className="group flex w-[92px] flex-col items-center sm:w-[124px]"
+                className="group flex w-[92px] flex-col items-center sm:w-[124px] lg:w-[148px]"
                 aria-label="Entrar como convidado"
               >
                 <span
@@ -333,7 +334,7 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
               </button>
 
               {profiles.map((item) => (
-                <div key={item.id} className="group relative flex w-[92px] flex-col items-center sm:w-[124px]">
+                <div key={item.id} className="group relative flex w-[92px] flex-col items-center sm:w-[124px] lg:w-[148px]">
                   <button
                     type="button"
                     onClick={() => (manage ? setEditing(item.id) : choose(item.id))}
@@ -365,7 +366,7 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
                 <button
                   type="button"
                   onClick={() => setEditing('new')}
-                  className="group flex w-[92px] flex-col items-center sm:w-[124px]"
+                  className="group flex w-[92px] flex-col items-center sm:w-[124px] lg:w-[148px]"
                 >
                   <span
                     className="flex items-center justify-center rounded-full border border-dashed border-white/20 bg-white/[0.02] text-ink-faint transition-all duration-300 group-hover:-translate-y-1 group-hover:border-amber-300/50 group-hover:text-amber-200"

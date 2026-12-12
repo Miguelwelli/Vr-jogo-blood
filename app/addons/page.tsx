@@ -113,11 +113,11 @@ export default function AddonsPage() {
 
   return (
     <div className="page-glow min-h-screen">
-      <div className="mx-auto max-w-[1180px] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 lg:px-10">
+      <div className="mx-auto max-w-[1280px] px-4 pb-10 pt-24 sm:px-6 sm:pt-28 lg:px-10">
         <p className="eyebrow">Extensões</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <h1 className="font-serif text-[38px] leading-[1.02] tracking-tight text-ink sm:text-[52px]">
+            <h1 className="font-serif text-[38px] leading-[1.02] tracking-tight text-ink sm:text-[52px] lg:text-[56px]">
               Addons do <em className="text-amber-300">Stremio</em>
             </h1>
             <p className="mt-3 text-[13px] leading-6 text-ink-dim">

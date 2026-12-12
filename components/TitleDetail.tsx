@@ -177,7 +177,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
 
   return (
     <div className="relative">
-      <div className="relative h-[54vh] min-h-[380px] w-full overflow-hidden sm:h-[62vh]">
+      <div className="relative h-[54vh] min-h-[380px] w-full overflow-hidden sm:h-[62vh] lg:h-[64vh]">
         {meta ? (
           <ArtworkWide
             src={meta.background ?? meta.poster}
@@ -192,16 +192,22 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,8,10,0.9)_0%,rgba(7,8,10,0.35)_55%,rgba(7,8,10,0.75)_100%)]" />
         <div className="grain absolute inset-0" />
 
-        <button
-          type="button"
-          onClick={back}
-          className="absolute left-4 top-20 z-20 flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] bg-noir-950/60 px-3 text-[12px] text-ink-dim backdrop-blur-xl transition hover:border-white/25 hover:text-ink sm:left-6 sm:top-[88px] lg:left-10"
-        >
-          <ArrowLeft size={13} /> Voltar
-        </button>
+        {/* Alinhado à coluna do conteúdo, não à borda da tela: em monitores largos
+            o botão não fica solto longe do texto. */}
+        <div className="pointer-events-none absolute inset-x-0 top-20 z-20 sm:top-[88px]">
+          <div className="mx-auto flex max-w-[1400px] px-4 sm:px-6 lg:px-10">
+            <button
+              type="button"
+              onClick={back}
+              className="pointer-events-auto flex h-9 items-center gap-1.5 rounded-full border border-white/[0.12] bg-noir-950/60 px-3 text-[12px] text-ink-dim backdrop-blur-xl transition hover:border-white/25 hover:text-ink"
+            >
+              <ArrowLeft size={13} /> Voltar
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="animate-blur-in relative z-10 mx-auto -mt-[26vh] max-w-[1240px] px-4 pb-6 sm:-mt-[28vh] sm:px-6 lg:px-10">
+      <div className="animate-blur-in relative z-10 mx-auto -mt-[26vh] max-w-[1400px] px-4 pb-6 sm:-mt-[28vh] sm:px-6 lg:px-10">
         {metaState.loading && !meta ? (
           <DetailSkeleton />
         ) : !meta || metaState.error ? (
@@ -230,7 +236,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
         ) : (
           <div className="animate-fade-up">
             <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-              <div className="order-2 w-[122px] shrink-0 self-start overflow-hidden rounded-xl ring-1 ring-white/[0.1] shadow-lift sm:order-1 sm:w-[196px] lg:w-[220px]">
+              <div className="order-2 w-[122px] shrink-0 self-start overflow-hidden rounded-xl ring-1 ring-white/[0.1] shadow-lift sm:order-1 sm:w-[196px] lg:w-[220px] xl:w-[244px]">
                 <div className="aspect-[2/3]">
                   <Artwork src={meta.poster} alt={meta.name} id={meta.id} />
                 </div>
@@ -251,7 +257,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                   )}
                 </div>
 
-                <h1 className="mt-3 font-serif text-[38px] leading-[1.02] tracking-[-0.01em] text-ink sm:text-[54px] lg:text-[62px]">
+                <h1 className="mt-3 font-serif text-[38px] leading-[1.02] tracking-[-0.01em] text-ink sm:text-[54px] lg:text-[62px] xl:text-[68px]">
                   {meta.name}
                 </h1>
 
@@ -328,7 +334,7 @@ export function TitleDetail({ type, id }: TitleDetailProps) {
                 </div>
 
                 {meta.description && (
-                  <p className="mt-6 max-w-2xl text-[13.5px] leading-[1.7] text-ink-dim">
+                  <p className="mt-6 max-w-2xl text-[13.5px] leading-[1.7] text-ink-dim xl:max-w-3xl xl:text-[14.5px]">
                     {meta.description}
                   </p>
                 )}

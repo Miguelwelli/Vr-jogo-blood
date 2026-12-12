@@ -71,7 +71,7 @@ export function TopBar() {
             const value = query.trim()
             router.push(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar')
           }}
-          className="ml-4 hidden min-w-0 flex-1 items-center md:flex lg:ml-10 lg:max-w-md"
+          className="ml-4 hidden min-w-0 flex-1 items-center md:flex lg:ml-10 lg:max-w-md xl:max-w-lg"
           role="search"
         >
           <div className="group relative flex h-10 w-full items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.035] px-4 transition-colors focus-within:border-white/20 focus-within:bg-white/[0.07]">

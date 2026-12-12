@@ -101,7 +101,7 @@ function ExploreView() {
     <div className="page-glow min-h-screen">
       <div className="relative overflow-hidden border-b border-white/[0.06] pb-6 pt-24 sm:pt-28">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_340px_at_15%_-20%,rgba(233,148,44,0.12),transparent_70%)]" />
-        <div className="relative mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+        <div className="relative mx-auto max-w-[1560px] px-4 sm:px-6 lg:px-10">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-faint transition hover:text-ink"
@@ -110,7 +110,7 @@ function ExploreView() {
           </Link>
           <p className="eyebrow mt-5">Catálogo</p>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-            <h1 className="font-serif text-[38px] leading-[1.02] tracking-tight text-ink sm:text-[52px]">
+            <h1 className="font-serif text-[38px] leading-[1.02] tracking-tight text-ink sm:text-[52px] lg:text-[56px]">
               {genre ? genrePt(genre) : title}
             </h1>
             <p className="text-[11.5px] text-ink-faint">
@@ -151,9 +151,9 @@ function ExploreView() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-[1560px] px-4 py-8 sm:px-6 lg:px-10">
         {state.loading && !state.data ? (
-          <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+          <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
             {Array.from({ length: 21 }).map((_, index) => (
               <div key={index}>
                 <div className="shine aspect-[2/3] w-full overflow-hidden rounded-[10px] bg-white/[0.05]" />
@@ -175,7 +175,7 @@ function ExploreView() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+            <div className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
               {items.map((meta, index) => (
                 <PosterCard key={`${meta.type}:${meta.id}`} meta={meta} index={index % 14} fluid />
               ))}
