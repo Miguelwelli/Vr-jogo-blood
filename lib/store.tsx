@@ -62,6 +62,8 @@ interface PersistedState {
   sources: SourceStats
   /** Versão do kit inicial de addons já aplicada neste dispositivo. */
   seed?: number
+  /** Sessão de convidado: não é gravada e cai ao recarregar. */
+  guest?: boolean
 }
 
 interface StoreValue extends PersistedState {
@@ -71,6 +73,9 @@ interface StoreValue extends PersistedState {
   updateProfile: (id: string, patch: Partial<Omit<Profile, 'id'>>) => void
   deleteProfile: (id: string) => void
   selectProfile: (id: string) => void
+  /** Entra sem perfil: navega e assiste, mas lista/histórico não são salvos. */
+  enterGuest: () => void
+  isGuest: boolean
   signOut: () => void
   toggleLibrary: (meta: MetaPreview) => boolean
   isInLibrary: (type: string, id: string) => boolean
@@ -118,7 +123,20 @@ function freshState(): PersistedState {
     settings: { ...DEFAULT_SETTINGS },
     sources: {},
     seed: SEED_VERSION,
+    guest: false,
   }
+}
+
+/** Perfil virtual usado no modo convidado — nunca entra na lista de perfis. */
+export const GUEST_ID = 'guest'
+export const GUEST_PROFILE: Profile = {
+  id: GUEST_ID,
+  name: 'Convidado',
+  avatar: 'fita',
+  color: 'areia',
+  kids: false,
+  createdAt: 0,
+  guest: true,
 }
 
 function seedAddons(addons: InstalledAddon[], applied: number): InstalledAddon[] {
@@ -173,10 +191,19 @@ function readState(): PersistedState {
           ? (parsed.sources as SourceStats)
           : {},
       seed: SEED_VERSION,
+      guest: false,
     }
   } catch {
     return freshState()
   }
+}
+
+/** Cópia do mapa de dados por perfil sem a sessão de convidado. */
+function withoutGuest<T>(bucket: Record<string, T>): Record<string, T> {
+  if (!(GUEST_ID in bucket)) return bucket
+  const copy = { ...bucket }
+  delete copy[GUEST_ID]
+  return copy
 }
 
 function makeId(): string {
@@ -201,7 +228,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!hydrated) return
     const timer = window.setTimeout(() => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+        // Convidado é sessão: some ao recarregar, junto com o que ele fez.
+        const persisted: PersistedState = { ...state, guest: false }
+        if (state.guest) {
+          persisted.activeProfileId = null
+          persisted.library = withoutGuest(state.library)
+          persisted.progress = withoutGuest(state.progress)
+          persisted.searches = withoutGuest(state.searches)
+        }
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted))
       } catch {
         /* storage may be full or disabled */
       }
@@ -237,8 +272,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [hydrated])
 
   const profile = useMemo(
-    () => state.profiles.find((item) => item.id === state.activeProfileId) ?? null,
-    [state.profiles, state.activeProfileId],
+    () =>
+      state.guest
+        ? GUEST_PROFILE
+        : (state.profiles.find((item) => item.id === state.activeProfileId) ?? null),
+    [state.guest, state.profiles, state.activeProfileId],
   )
 
   const currentLibrary = useMemo(
@@ -262,6 +300,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       library: { ...prev.library, [newProfile.id]: [] },
       progress: { ...prev.progress, [newProfile.id]: [] },
       searches: { ...prev.searches, [newProfile.id]: [] },
+      guest: false,
     }))
     return newProfile
   }, [])
@@ -293,11 +332,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const selectProfile = useCallback<StoreValue['selectProfile']>((id) => {
-    setState((prev) => ({ ...prev, activeProfileId: id }))
+    setState((prev) => ({ ...prev, activeProfileId: id, guest: false }))
+  }, [])
+
+  const enterGuest = useCallback(() => {
+    setState((prev) => ({ ...prev, activeProfileId: null, guest: true }))
   }, [])
 
   const signOut = useCallback(() => {
-    setState((prev) => ({ ...prev, activeProfileId: null }))
+    // Sair do convidado joga fora o que ele fez na sessão.
+    setState((prev) => {
+      if (!prev.guest) return { ...prev, activeProfileId: null }
+      const library = { ...prev.library }
+      const progress = { ...prev.progress }
+      const searches = { ...prev.searches }
+      delete library[GUEST_ID]
+      delete progress[GUEST_ID]
+      delete searches[GUEST_ID]
+      return { ...prev, activeProfileId: null, guest: false, library, progress, searches }
+    })
   }, [])
 
   const toggleLibrary = useCallback<StoreValue['toggleLibrary']>(
@@ -540,6 +593,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateProfile,
     deleteProfile,
     selectProfile,
+    enterGuest,
+    isGuest: Boolean(state.guest),
     signOut,
     toggleLibrary,
     isInLibrary,

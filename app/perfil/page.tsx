@@ -8,6 +8,7 @@ import {
   Blocks,
   Bookmark,
   Clock,
+  Ghost,
   LogOut,
   RotateCcw,
   Shield,
@@ -33,6 +34,7 @@ export default function ProfilePage() {
     removeFromLibrary,
     resetAll,
     selectProfile,
+    enterGuest,
   } = useStore()
   const library = useProfileLibrary()
   const progress = useProfileProgress()
@@ -61,10 +63,16 @@ export default function ProfilePage() {
               </h1>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <span className="chip">
-                  {profile?.kids ? 'Modo infantil' : 'Perfil padrão'}
+                  {profile?.guest
+                    ? 'Convidado'
+                    : profile?.kids
+                      ? 'Modo infantil'
+                      : 'Perfil padrão'}
                 </span>
                 <span className="text-[11px] text-ink-ghost">
-                  Desde {profile ? new Date(profile.createdAt).toLocaleDateString('pt-BR') : '—'}
+                  {profile?.guest
+                    ? 'Sessão temporária · histórico não é salvo'
+                    : `Desde ${profile ? new Date(profile.createdAt).toLocaleDateString('pt-BR') : '—'}`}
                 </span>
               </div>
             </div>
@@ -193,6 +201,25 @@ export default function ProfilePage() {
             </Link>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                enterGuest()
+                push({ title: 'Modo convidado · nada será salvo' })
+              }}
+              className={
+                'flex items-center gap-2.5 rounded-full border py-1.5 pl-1.5 pr-4 transition ' +
+                (profile?.guest
+                  ? 'border-amber-200/40 bg-amber-300/10'
+                  : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20')
+              }
+            >
+              <span className="flex size-[30px] items-center justify-center rounded-full bg-white/[0.06] text-ink-dim">
+                <Ghost size={15} />
+              </span>
+              <span className="text-[12px] font-medium text-ink">Convidado</span>
+              {profile?.guest && <span className="size-1.5 rounded-full bg-amber-300" />}
+            </button>
             {profiles.map((item) => (
               <button
                 key={item.id}

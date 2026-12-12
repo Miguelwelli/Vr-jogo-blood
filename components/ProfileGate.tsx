@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, Ghost, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Avatar } from './Avatar'
 import { Brand } from './Brand'
 import { AVATAR_VARIANTS, PROFILE_COLORS, useStore } from '@/lib/store'
@@ -207,7 +207,8 @@ interface ProfileGateProps {
 
 export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) {
   const router = useRouter()
-  const { hydrated, profiles, createProfile, updateProfile, deleteProfile, selectProfile } = useStore()
+  const { hydrated, profiles, createProfile, updateProfile, deleteProfile, selectProfile, enterGuest } =
+    useStore()
   const [manage, setManage] = useState(false)
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const isDesktop = useMediaQuery('(min-width: 640px)')
@@ -224,6 +225,12 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
 
   const choose = (id: string) => {
     selectProfile(id)
+    if (variant === 'page') router.push('/')
+    onClose?.()
+  }
+
+  const chooseGuest = () => {
+    enterGuest()
     if (variant === 'page') router.push('/')
     onClose?.()
   }
@@ -269,6 +276,13 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
                   onClose?.()
                 }}
               />
+              <button
+                type="button"
+                onClick={chooseGuest}
+                className="mt-5 flex items-center gap-1.5 text-[12.5px] text-ink-faint transition hover:text-ink"
+              >
+                <Ghost size={14} /> Entrar como convidado
+              </button>
             </div>
           </div>
         ) : editing ? (
@@ -298,6 +312,26 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
             </h1>
 
             <div className="mt-10 flex max-w-4xl flex-wrap items-start justify-center gap-x-7 gap-y-8 sm:mt-12 sm:gap-x-10">
+              <button
+                type="button"
+                onClick={chooseGuest}
+                className="group flex w-[92px] flex-col items-center sm:w-[124px]"
+                aria-label="Entrar como convidado"
+              >
+                <span
+                  className="flex items-center justify-center rounded-full border border-white/[0.12] bg-[linear-gradient(150deg,rgba(255,255,255,0.07),rgba(255,255,255,0.015))] text-ink-dim transition-all duration-300 ease-swift group-hover:-translate-y-1 group-hover:border-amber-300/40 group-hover:text-amber-200 group-hover:shadow-[0_10px_30px_-10px_rgba(233,148,44,0.45)]"
+                  style={{ width: avatarSize, height: avatarSize }}
+                >
+                  <Ghost size={Math.round(avatarSize * 0.34)} strokeWidth={1.4} />
+                </span>
+                <span className="mt-3 max-w-full truncate text-[13px] font-medium text-ink-dim transition group-hover:text-ink">
+                  Convidado
+                </span>
+                <span className="mt-1 text-[9.5px] uppercase tracking-wider text-ink-ghost">
+                  Sem salvar
+                </span>
+              </button>
+
               {profiles.map((item) => (
                 <div key={item.id} className="group relative flex w-[92px] flex-col items-center sm:w-[124px]">
                   <button
@@ -358,7 +392,8 @@ export function ProfileGate({ variant = 'overlay', onClose }: ProfileGateProps) 
       </div>
 
       <p className="px-5 pb-8 text-center text-[11px] leading-5 text-ink-ghost">
-        Seus perfis, listas e histórico ficam salvos apenas neste dispositivo.
+        Seus perfis, listas e histórico ficam salvos apenas neste dispositivo. Como convidado, nada
+        é guardado.
       </p>
     </div>
   )

@@ -157,6 +157,8 @@ export interface Profile {
   color: string
   kids: boolean
   createdAt: number
+  /** Perfil temporário de convidado: nada do que ele faz é salvo no dispositivo. */
+  guest?: boolean
 }
 
 export interface Settings {
